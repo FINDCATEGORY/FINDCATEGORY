@@ -26,9 +26,9 @@ export function AboutThisMac({ onClose }: AboutThisMacProps) {
           </div>
 
           <h1 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-1">FINDCATEGORY</h1>
-          <p className="text-xs sm:text-sm text-gray-500">Visual Brand Exploration Portal</p>
+          <p className="text-xs sm:text-sm text-gray-500">Custom Website Production Studio</p>
           <div className="mt-3 px-3 py-1.5 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 rounded-lg text-xs text-blue-800 text-center font-medium">
-            검색 없이 visual로 탐색하고, 브랜드 대표 상품의 솔직한 평가를 공유하는 공간
+            브랜드의 가치를 전환으로 완성하는 맞춤형 웹사이트 제작 스튜디오
           </div>
         </div>
 

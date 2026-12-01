@@ -18,7 +18,7 @@ interface LaunchpadProps {
 }
 
 const apps = [
-  { id: "finder" as AppType, icon: FinderIcon, label: "Finder", koreanLabel: "영상" },
+  { id: "finder" as AppType, icon: FinderIcon, label: "Finder", koreanLabel: "제작문의" },
   { id: "safari" as AppType, icon: SafariIcon, label: "Safari", koreanLabel: "게시판" },
   { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", koreanLabel: "채팅" },
   { id: "notes" as AppType, icon: NotesIcon, label: "Notes", koreanLabel: "소식" },

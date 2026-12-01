@@ -22,13 +22,8 @@ import { Finder } from "./apps/finder"
 import { Safari } from "./apps/safari"
 import { Messages } from "./apps/messages"
 import { Settings } from "./apps/settings"
-import { Calendar } from "./apps/calendar"
-import { Sound } from "./apps/sound"
 import { Notes } from "./apps/notes"
-import { VSCode } from "./apps/vscode"
 import { Terminal } from "./apps/terminal"
-import { Docker } from "./apps/docker"
-import { GitBash } from "./apps/git-bash"
 import { QuickTimePlayer } from "./apps/quicktime-player"
 import { MacOSFolderIcon, NotesIcon, LaunchpadIcon } from "./app-icons"
 import { ClockWidget } from "./widgets/clock-widget"
@@ -40,14 +35,8 @@ export type AppType =
   | "safari"
   | "messages"
   | "settings"
-  | "calendar"
-  | "sound"
-  | "music"
   | "notes"
-  | "vscode"
   | "terminal"
-  | "docker"
-  | "git"
   | "quicktime"
 
 export interface WindowState {
@@ -108,11 +97,22 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     const welcomeTimer = setTimeout(() => {
       triggerTemplateNotification("welcome", {}, {
         app: "FIND_CATEGORY",
-        title: "FINDCATEGORY에 오신 것을 환영합니다",
-        message: "비주얼 기반의 브랜드 아카이브를 경험해 보세요.",
+        title: "FINDCATEGORY 스튜디오에 오신 것을 환영합니다",
+        message: "하단 Dock의 Finder에서 포트폴리오, 예상 견적, 제작 문의를 확인해 보세요.",
         iconType: "findcategory",
       })
     }, 1200)
+
+    // URL 딥링크(?folder=portfolio|services|process|pricing|faq|contact|home 또는 ?project=slug) 자동 오픈
+    const params = new URLSearchParams(window.location.search)
+    const folderParam = params.get("folder")?.trim()
+    const projectParam = params.get("project")?.trim()
+    if (projectParam) {
+      openApp("finder", "Finder", { finderFolderId: `project:${projectParam}` })
+    } else if (folderParam) {
+      openApp("finder", "Finder", { finderFolderId: folderParam })
+    }
+
     return () => {
       clearTimeout(welcomeTimer)
       window.removeEventListener(AUTH_CHANGED_EVENT, handleAuthSync)
@@ -419,7 +419,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       items: [
         { label: "Launchpad", subLabel: "모아보기", action: () => setLaunchpadOpen(true) },
         { divider: true, label: "", action: () => { } },
-        { label: "Finder", subLabel: "브랜드영상보기", action: () => openApp("finder", "Finder") },
+        { label: "Finder", subLabel: "제작문의", action: () => openApp("finder", "Finder", { finderFolderId: "portfolio" }) },
         { label: "Safari", subLabel: "게시판", action: () => openApp("safari", "Safari") },
         { label: "Messages", subLabel: "채팅", action: () => openApp("messages", "Messages") },
         { label: "Notes", subLabel: "소식", action: () => openApp("notes", "Notes") },
@@ -461,21 +461,10 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
             onClose={() => windowObj && closeWindow(windowObj.id)}
           />
         )
-      case "calendar":
-        return <Calendar />
-      case "sound":
-      case "music":
-        return <Sound />
       case "notes":
         return <Notes />
-      case "vscode":
-        return <VSCode />
       case "terminal":
         return <Terminal />
-      case "docker":
-        return <Docker />
-      case "git":
-        return <GitBash />
       default:
         return <div className="p-8">App content</div>
     }
@@ -495,8 +484,16 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
             onClick={() => setLaunchpadOpen(true)}
             onDoubleClick={() => setLaunchpadOpen(true)}
           />
-          <DesktopIcon icon={MacOSFolderIcon} label="영상" onDoubleClick={() => openApp("finder", "영상")} />
-          <DesktopIcon icon={MacOSFolderIcon} label="브랜드 신청" onDoubleClick={() => openApp("finder", "브랜드 신청")} />
+          <DesktopIcon
+            icon={MacOSFolderIcon}
+            label="포트폴리오"
+            onDoubleClick={() => openApp("finder", "Finder", { finderFolderId: "portfolio" })}
+          />
+          <DesktopIcon
+            icon={MacOSFolderIcon}
+            label="제작 문의"
+            onDoubleClick={() => openApp("finder", "Finder", { finderFolderId: "contact" })}
+          />
         </div>
 
         {/* 모바일 화면에서 우측 '영상' 폴더 아이콘과 수평(가로) 라인을 완벽히 일치시킨 소식 아이콘 */}

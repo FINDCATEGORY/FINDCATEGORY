@@ -40,11 +40,6 @@ export function ControlCenter({ onClose }: ControlCenterProps) {
     if (!updated.isMuted) {
       playVolumePreviewTone(updated.volume, false)
     }
-    fetch("/api/sound", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: updated.isMuted ? "mute" : "unmute" }),
-    }).catch(() => { })
   }
 
   const handleBrightnessChange = (nextBrightness: number) => {

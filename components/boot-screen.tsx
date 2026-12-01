@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react"
 
-export function BootScreen() {
+interface BootScreenProps {
+  onSkip?: () => void
+}
+
+export function BootScreen({ onSkip }: BootScreenProps) {
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
@@ -12,19 +16,34 @@ export function BootScreen() {
           clearInterval(interval)
           return 100
         }
-        return prev + 2
+        return prev + 4
       })
     }, 30)
 
     return () => clearInterval(interval)
   }, [])
 
+  useEffect(() => {
+    if (!onSkip) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        onSkip()
+      }
+    }
+    window.addEventListener("keydown", handleKey)
+    return () => window.removeEventListener("keydown", handleKey)
+  }, [onSkip])
+
   return (
-    <div className="h-screen w-screen bg-black flex flex-col items-center justify-center">
+    <div
+      onClick={onSkip}
+      className="h-screen w-screen bg-black flex flex-col items-center justify-center cursor-pointer select-none"
+      title="클릭하여 바로 시작"
+    >
       <div className="animate-fade-in flex items-center justify-center">
         <img
           src="/apple wh.svg"
-          alt="Apple Logo"
+          alt="FINDCATEGORY Logo"
           className="w-24 h-24 object-contain"
         />
       </div>

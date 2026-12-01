@@ -3,6 +3,7 @@
 import type React from "react"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Search, X, User, UserPlus, SlidersHorizontal, Volume2 } from "lucide-react"
+import { PORTFOLIO_PROJECTS, getCategoryMeta } from "@/data/portfolio"
 import type { AppType } from "./macos-desktop"
 import {
   FinderIcon,
@@ -91,23 +92,79 @@ export function Spotlight({
         action: () => onOpenApp("safari", "Safari"),
       },
       {
-        id: "brand-video",
-        label: "영상",
-        subLabel: "Finder - 브랜드 영상 감상 및 관리",
-        keywords: ["영상", "브랜드 영상", "비디오", "video", "finder", "파인더", "brand"],
-        type: "애플리케이션",
+        id: "studio-portfolio",
+        label: "포트폴리오 (Finder)",
+        subLabel: "Finder - 웹사이트 제작 사례 및 성과 케이스 스터디",
+        keywords: ["포트폴리오", "portfolio", "작업물", "레퍼런스", "사례", "finder", "파인더", "스튜디오", "웹사이트", "제작"],
+        type: "웹 제작 스튜디오",
         icon: FinderIcon,
-        action: () => onOpenApp("finder", "영상"),
+        action: () => onOpenApp("finder", "Finder", { finderFolderId: "portfolio" }),
       },
       {
-        id: "brand-survey",
-        label: "브랜드 신청",
-        subLabel: "Finder - 브랜드 조사 및 신규 신청 양식",
-        keywords: ["브랜드 신청", "브랜드 조사 신청", "신청", "조사", "survey", "form", "finder", "파인더"],
-        type: "애플리케이션",
+        id: "studio-services",
+        label: "서비스 안내",
+        subLabel: "Finder - 기업·브랜드, 랜딩페이지, SaaS, 리뉴얼 제작 영역",
+        keywords: ["서비스", "service", "랜딩", "브랜드", "saas", "리뉴얼"],
+        type: "웹 제작 스튜디오",
         icon: FinderIcon,
-        action: () => onOpenApp("finder", "브랜드 신청"),
+        action: () => onOpenApp("finder", "Finder", { finderFolderId: "services" }),
       },
+      {
+        id: "studio-process",
+        label: "제작 프로세스",
+        subLabel: "Finder - 기획부터 런칭까지 5단계 제작 과정",
+        keywords: ["프로세스", "process", "일정", "진행", "단계", "절차"],
+        type: "웹 제작 스튜디오",
+        icon: FinderIcon,
+        action: () => onOpenApp("finder", "Finder", { finderFolderId: "process" }),
+      },
+      {
+        id: "studio-pricing",
+        label: "요금 · 예상견적",
+        subLabel: "Finder - Starter / Growth / Custom 패키지 및 견적 안내",
+        keywords: ["요금", "견적", "가격", "pricing", "비용", "플랜"],
+        type: "웹 제작 스튜디오",
+        icon: FinderIcon,
+        action: () => onOpenApp("finder", "Finder", { finderFolderId: "pricing" }),
+      },
+      {
+        id: "studio-faq",
+        label: "자주 묻는 질문 (FAQ)",
+        subLabel: "Finder - 제작 기간, 결제, 소유권, 유지보수 Q&A",
+        keywords: ["faq", "질문", "자주묻는질문", "소유권", "유지보수", "결제"],
+        type: "웹 제작 스튜디오",
+        icon: FinderIcon,
+        action: () => onOpenApp("finder", "Finder", { finderFolderId: "faq" }),
+      },
+      {
+        id: "studio-contact",
+        label: "제작 문의",
+        subLabel: "Finder - 프로젝트 제작 상담 및 무료 견적 신청",
+        keywords: ["제작 문의", "문의", "상담", "의뢰", "contact", "신청"],
+        type: "웹 제작 스튜디오",
+        icon: FinderIcon,
+        action: () => onOpenApp("finder", "Finder", { finderFolderId: "contact" }),
+      },
+      ...PORTFOLIO_PROJECTS.map((project) => {
+        const cat = getCategoryMeta(project.category)
+        return {
+          id: `portfolio-${project.id}`,
+          label: project.title,
+          subLabel: `${project.client} · ${cat.label} (${project.duration})`,
+          keywords: [
+            project.client,
+            project.slug,
+            cat.label,
+            ...project.techStack,
+            "포트폴리오",
+            "케이스스터디",
+          ],
+          type: "포트폴리오 사례",
+          icon: FinderIcon,
+          action: () =>
+            onOpenApp("finder", "Finder", { finderFolderId: `project:${project.id}` }),
+        }
+      }),
       {
         id: "messages",
         label: "Messages",

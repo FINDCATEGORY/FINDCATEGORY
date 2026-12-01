@@ -22,7 +22,7 @@ interface DockProps {
 }
 
 export const dockApps = [
-  { id: "finder" as AppType, icon: FinderIcon, label: "Finder", subLabel: "브랜드영상보기" },
+  { id: "finder" as AppType, icon: FinderIcon, label: "Finder", subLabel: "제작문의" },
   { id: "safari" as AppType, icon: SafariIcon, label: "Safari", subLabel: "게시판" },
   { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", subLabel: "채팅" },
   { id: "notes" as AppType, icon: NotesIcon, label: "Notes", subLabel: "소식" },

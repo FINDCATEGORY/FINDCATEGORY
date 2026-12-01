@@ -36,8 +36,8 @@ export const DEFAULT_NOTIFICATION_TEMPLATES: NotificationTemplate[] = [
     label: "데스크톱 접속 환영 알림",
     category: "system",
     app: "FIND_CATEGORY",
-    title: "FINDCATEGORY에 오신 것을 환영합니다",
-    message: "비주얼 기반의 브랜드 아카이브를 경험해 보세요.",
+    title: "FINDCATEGORY 스튜디오에 오신 것을 환영합니다",
+    message: "하단 Dock의 Finder에서 포트폴리오, 예상 견적, 제작 문의를 확인해 보세요.",
     iconType: "findcategory",
     description: "사용자가 macOS 데스크톱에 처음 접속했을 때 표시되는 기본 환영 안내입니다.",
   },
@@ -156,9 +156,10 @@ export function getStoredNotificationTemplates(): NotificationTemplate[] {
           if (!custom) return def
           if (
             def.id === "welcome" &&
-            custom.message === "비주얼 기반으로 브랜드 아카이브와 룩북을 탐색해 보세요."
+            (custom.message === "비주얼 기반으로 브랜드 아카이브와 룩북을 탐색해 보세요." ||
+              custom.message === "비주얼 기반의 브랜드 아카이브를 경험해 보세요.")
           ) {
-            return { ...def, ...custom, message: def.message }
+            return { ...def, ...custom, title: def.title, message: def.message }
           }
           return { ...def, ...custom }
         })

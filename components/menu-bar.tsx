@@ -17,7 +17,7 @@ interface MenuBarProps {
   onAboutThisMac?: () => void
   onRestart?: () => void
   onControlCenterClick?: () => void
-  onOpenApp?: (app: AppType, title: string, options?: { settingsCategory?: string }) => void
+  onOpenApp?: (app: AppType, title: string, options?: { settingsCategory?: string; finderFolderId?: string }) => void
   onLaunchpadClick?: () => void
 }
 
@@ -100,9 +100,11 @@ export function MenuBar({
   ]
 
   const appMenuItems = [
+    { label: "포트폴리오", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "portfolio" }) },
+    { label: "요금 · 예상견적", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "pricing" }) },
+    { label: "제작 문의", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "contact" }) },
+    { divider: true },
     { label: "로그인", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "로그인" }) },
-    { label: "회원가입", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "회원가입" }) },
-    { label: "소식", action: () => onOpenApp?.("notes", "Notes") },
     { label: "설정", action: () => onOpenApp?.("settings", "Settings") },
   ]
 
@@ -117,7 +119,7 @@ export function MenuBar({
 
   const quickAppMenus = [
     { id: "launchpad", label: "Launchpad", tooltip: "모아보기", action: () => onLaunchpadClick?.() },
-    { id: "finder", label: "Finder", tooltip: "브랜드영상보기", action: () => onOpenApp?.("finder", "Finder") },
+    { id: "finder", label: "Finder", tooltip: "제작문의", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "portfolio" }) },
     { id: "safari", label: "Safari", tooltip: "게시판", action: () => onOpenApp?.("safari", "Safari") },
     { id: "messages", label: "Messages", tooltip: "채팅", action: () => onOpenApp?.("messages", "Messages") },
     { id: "notes", label: "Notes", tooltip: "소식", action: () => onOpenApp?.("notes", "Notes") },
