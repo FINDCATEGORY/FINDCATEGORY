@@ -648,7 +648,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden relative bg-gradient-to-br from-white via-slate-100 to-gray-200 dark:from-zinc-950 dark:via-[#121215] dark:to-[#09090b] transition-colors duration-500">
+    <div className="h-[100dvh] w-screen overflow-hidden relative bg-gradient-to-br from-white via-slate-100 to-gray-200 dark:from-zinc-950 dark:via-[#121215] dark:to-[#09090b] transition-colors duration-500">
       <div className="absolute inset-0 bg-gradient-to-br from-white via-[#f1f3f6] to-[#d8dce2] dark:from-zinc-950 dark:via-[#121215] dark:to-[#09090b] transition-colors duration-500" />
       <AnimatedWallpaper />
 
@@ -661,7 +661,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           }
         }}
       >
-        <div className="absolute top-20 md:top-32 right-3 md:right-6 flex flex-col gap-3.5 md:gap-4 items-center">
+        <div className="absolute top-14 md:top-32 right-3 md:right-6 flex flex-col gap-3.5 md:gap-4 items-center">
           <DesktopIcon
             icon={LaunchpadIcon}
             label="Launchpad"
@@ -686,17 +686,15 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           />
         </div>
 
-        {/* 모바일 화면에서 우측 '영상' 폴더 아이콘과 수평(가로) 라인을 완벽히 일치시킨 소식 아이콘 */}
-        <div className="md:hidden absolute top-[186px] md:top-[236px] left-3 md:left-6">
-          <DesktopIcon
-            icon={NotesIcon}
-            label="소식"
-            onDoubleClick={() => openApp("notes", "Notes")}
-          />
-        </div>
-
-        {/* 좌측 하단 시계 및 캘린더 위젯 (모바일에서는 독에 가려지지 않도록 독 상단 위로 배치, PC에서는 독과 하단 맞춤) */}
-        <div className="absolute bottom-28 sm:bottom-32 md:bottom-6 left-4 md:left-8 flex flex-col gap-2.5 sm:gap-3 md:gap-4 items-start z-10">
+        {/* 좌측 영역: 모바일에서는 상단바 아래로 소식·시계·캘린더를 위쪽에 올려 Dock 침범 방지, PC에서는 좌측 하단 유지 */}
+        <div className="absolute top-14 md:top-auto md:bottom-6 left-4 md:left-8 flex flex-col gap-2.5 md:gap-4 items-start z-10">
+          <div className="md:hidden">
+            <DesktopIcon
+              icon={NotesIcon}
+              label="소식"
+              onDoubleClick={() => openApp("notes", "Notes")}
+            />
+          </div>
           <ClockWidget />
           <CalendarWidget />
         </div>

@@ -154,11 +154,15 @@ export function MenuBar({
 
   return (
     <div className="h-[42px] md:h-7 bg-[var(--macos-menu-bg)] macos-blur border-b border-black/10 dark:border-white/10 flex items-center justify-between px-2.5 md:px-4 relative z-50 text-slate-900 dark:text-zinc-100 select-none">
-      <div className="flex items-center gap-1.5 md:gap-1 shrink-0">
+      <div className="flex items-center gap-0 md:gap-1 shrink-0">
         {menus.map((menu) => (
           <div key={menu.id} className="relative shrink-0">
             <button
-              className={`px-2 py-1 md:py-0.5 rounded-md md:rounded transition-colors font-medium flex items-center shrink-0 ${
+              className={`${
+                menu.id === "apple"
+                  ? "pl-1.5 pr-1 md:px-2"
+                  : "pl-1 pr-2 md:px-2"
+              } py-1 md:py-0.5 rounded-md md:rounded transition-colors font-medium flex items-center shrink-0 ${
                 activeMenu === menu.id ? "bg-blue-500 text-white" : "hover:bg-white/30"
               }`}
               onClick={() => setActiveMenu(activeMenu === menu.id ? null : menu.id)}

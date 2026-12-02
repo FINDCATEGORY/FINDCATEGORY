@@ -19,8 +19,8 @@ export function ClockWidget() {
   const secondAngle = seconds * 6
 
   return (
-    <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xl rounded-2xl p-4 shadow-lg border border-transparent dark:border-white/10 transition-colors">
-      <div className="relative w-32 h-32">
+    <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-xl rounded-2xl p-3 md:p-4 shadow-lg border border-transparent dark:border-white/10 transition-colors">
+      <div className="relative w-24 h-24 md:w-32 md:h-32">
         <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Clock face */}
           <circle
@@ -78,7 +78,7 @@ export function ClockWidget() {
           <circle cx="50" cy="50" r="3" className="fill-gray-800 dark:fill-zinc-100" />
         </svg>
       </div>
-      <div className="text-center mt-2 text-sm font-medium text-gray-700 dark:text-zinc-200">{time.toLocaleTimeString()}</div>
+      <div className="text-center mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-gray-700 dark:text-zinc-200">{time.toLocaleTimeString()}</div>
     </div>
   )
 }
