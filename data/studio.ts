@@ -37,84 +37,40 @@ export const HERO_METRICS: StudioMetric[] = [
 
 export interface StudioServiceItem {
   id: string
-  projectType: "brand" | "landing" | "saas" | "commerce" | "renewal"
+  projectType: "ai-web" | "design" | "art-drawing" | "video"
   title: string
-  subtitle: string
   description: string
-  recommendedFor: string
-  duration: string
-  includedFeatures: string[]
-  accentClass: string
+  dotColor: string
 }
 
 export const STUDIO_SERVICES: StudioServiceItem[] = [
   {
-    id: "service-brand",
-    projectType: "brand",
-    title: "기업 · 브랜드 웹사이트",
-    subtitle: "Brand & Corporate Website",
-    description:
-      "기업의 신뢰도와 브랜드 고유 무드를 정교한 타이포그래피·그리드·모션으로 구현해 방문자를 고객으로 전환합니다.",
-    recommendedFor: "B2B 기업, 디자인 브랜드, 에이전시, 스타트업 공식 홈페이지",
-    duration: "3 – 5주",
-    includedFeatures: [
-      "브랜드 무드 맞춤 UI/UX 설계",
-      "PC · 태블릿 · 모바일 반응형 최적화",
-      "기술적 SEO · OG 태그 · 사이트맵",
-      "관리자 콘텐츠 수정 구조 지원",
-    ],
-    accentClass: "from-blue-500/15 to-indigo-500/10 border-blue-200/70 dark:border-blue-900/50",
+    id: "service-ai-web",
+    projectType: "ai-web",
+    title: "AI 웹페이지 제작",
+    description: "AI 기반 맞춤형 웹사이트 기획 및 제작",
+    dotColor: "bg-blue-500",
   },
   {
-    id: "service-landing",
-    projectType: "landing",
-    title: "고전환 랜딩페이지",
-    subtitle: "High-Conversion Landing Page",
-    description:
-      "신제품 런칭, 캠페인, 사전예약, 리드 확보 등 명확한 목표를 위해 정보 위계와 CTA 동선을 집중 설계합니다.",
-    recommendedFor: "신규 서비스 출시, 광고 유입 페이지, 이벤트 · 웨비나 모집",
-    duration: "1.5 – 2주",
-    includedFeatures: [
-      "전환 퍼널 중심 카피 구조 및 섹션 설계",
-      "초고속 로딩(LCP 최적화) 및 모바일 우선 UX",
-      "문의 · 사전신청 폼 & 실시간 알림 연동",
-      "GA4 / 전환 이벤트 트래킹 세팅",
-    ],
-    accentClass: "from-emerald-500/15 to-teal-500/10 border-emerald-200/70 dark:border-emerald-900/50",
+    id: "service-design",
+    projectType: "design",
+    title: "디자인",
+    description: "브랜드 · UI/UX · 그래픽 디자인",
+    dotColor: "bg-violet-500",
   },
   {
-    id: "service-saas",
-    projectType: "saas",
-    title: "SaaS · 웹앱 인터페이스",
-    subtitle: "Product & Web Application",
-    description:
-      "복잡한 워크플로우와 데이터를 직관적으로 다루는 대시보드, 인터랙티브 프로덕트, 고객 포털을 Next.js 기반으로 개발합니다.",
-    recommendedFor: "SaaS 스타트업, MVP 웹 서비스, 사내/고객용 대시보드",
-    duration: "4 – 8주",
-    includedFeatures: [
-      "재사용 가능한 디자인 시스템 · 컴포넌트 키트",
-      "Next.js App Router + TypeScript 아키텍처",
-      "인증 · API 연동 · 상태 관리 설계",
-      "인터랙티브 데이터 시각화 & 필터링",
-    ],
-    accentClass: "from-violet-500/15 to-purple-500/10 border-violet-200/70 dark:border-violet-900/50",
+    id: "service-art-drawing",
+    projectType: "art-drawing",
+    title: "아트드로잉",
+    description: "맞춤 아트워크 및 일러스트 드로잉",
+    dotColor: "bg-emerald-500",
   },
   {
-    id: "service-renewal",
-    projectType: "renewal",
-    title: "리뉴얼 · 디자인 시스템",
-    subtitle: "Website Renewal & Optimization",
-    description:
-      "노후화된 기존 웹사이트의 브랜드 일관성, 모바일 사용성, 로딩 속도, 검색 노출 구조를 현대적으로 전면 개선합니다.",
-    recommendedFor: "이탈률이 높은 기존 사이트, 리브랜딩 이후 전면 개편",
-    duration: "2 – 4주",
-    includedFeatures: [
-      "현행 사이트 UX/성능/SEO 진단 리포트",
-      "기존 URL 리다이렉트 및 검색 유입 보존",
-      "다크/라이트 모드 및 디자인 토큰 표준화",
-      "유지보수 효율을 높이는 모듈형 코드 전환",
-    ],
-    accentClass: "from-amber-500/15 to-orange-500/10 border-amber-200/70 dark:border-amber-900/50",
+    id: "service-video",
+    projectType: "video",
+    title: "영상촬영 및 편집",
+    description: "브랜드 · 홍보 영상 촬영 및 후반 편집",
+    dotColor: "bg-rose-500",
   },
 ]
 
@@ -201,7 +157,7 @@ export interface PricingTier {
   description: string
   features: string[]
   popular?: boolean
-  defaultProjectType: "landing" | "brand" | "saas"
+  defaultProjectType: "ai-web" | "design" | "art-drawing" | "video"
   defaultBudgetRange: "under-300" | "300-700" | "700-1500" | "over-1500"
 }
 
@@ -222,7 +178,7 @@ export const PRICING_TIERS: PricingTier[] = [
       "기본 SEO 메타태그 · OG 이미지 세팅",
       "런칭 후 30일 무상 안정화 지원",
     ],
-    defaultProjectType: "landing",
+    defaultProjectType: "ai-web",
     defaultBudgetRange: "under-300",
   },
   {
@@ -243,7 +199,7 @@ export const PRICING_TIERS: PricingTier[] = [
       "런칭 후 30일 무상 안정화 + 운영 매뉴얼",
     ],
     popular: true,
-    defaultProjectType: "brand",
+    defaultProjectType: "ai-web",
     defaultBudgetRange: "300-700",
   },
   {
@@ -262,7 +218,7 @@ export const PRICING_TIERS: PricingTier[] = [
       "전용 디자인 시스템 컴포넌트 라이브러리 납품",
       "전담 유지보수 SLA 협의 가능",
     ],
-    defaultProjectType: "saas",
+    defaultProjectType: "ai-web",
     defaultBudgetRange: "700-1500",
   },
 ]

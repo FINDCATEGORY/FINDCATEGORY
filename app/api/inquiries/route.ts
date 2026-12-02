@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { inquirySchema, type InquiryRecord } from "@/lib/validations/inquiry"
 import { saveInquiryRecord } from "@/lib/inquiry-storage"
 import { notifyNewInquiry } from "@/lib/inquiry-notifier"
+import { createChatThread } from "@/lib/chat-storage"
 
 export const dynamic = "force-dynamic"
 
@@ -111,16 +112,40 @@ export async function POST(request: Request) {
     email: data.email,
     phone: data.phone || undefined,
     projectType: data.projectType,
+    serviceCategories:
+      data.serviceCategories && data.serviceCategories.length > 0
+        ? data.serviceCategories
+        : undefined,
+    serviceSubcategories:
+      data.serviceSubcategories && data.serviceSubcategories.length > 0
+        ? data.serviceSubcategories
+        : undefined,
     budgetRange: data.budgetRange,
     timeline: data.timeline,
+    targetDate: data.targetDate || undefined,
     selectedPlan: data.selectedPlan || undefined,
     referenceUrl: normalizeUrl(data.referenceUrl),
     message: data.message,
   }
 
-  const [storageResult, notifyResult] = await Promise.all([
+  const [storageResult, notifyResult, chatCreated] = await Promise.all([
     saveInquiryRecord(record),
     notifyNewInquiry(record),
+    createChatThread({
+      inquiryId: record.id,
+      clientName: record.name,
+      clientCompany: record.company,
+      clientEmail: record.email,
+      clientPhone: record.phone,
+      projectType: record.projectType,
+      serviceCategories: record.serviceCategories,
+      serviceSubcategories: record.serviceSubcategories,
+      budgetRange: record.budgetRange,
+      targetDate: record.targetDate,
+      selectedPlan: record.selectedPlan,
+      referenceUrl: record.referenceUrl,
+      message: record.message,
+    }),
   ])
 
   return NextResponse.json(
@@ -129,6 +154,8 @@ export async function POST(request: Request) {
       inquiryId: record.id,
       createdAt: record.createdAt,
       record,
+      threadId: chatCreated.thread.id,
+      accessToken: chatCreated.accessToken,
       storage: storageResult.provider,
       notifiedChannels: notifyResult.channels,
     },

@@ -19,11 +19,11 @@ interface LaunchpadProps {
 
 const apps = [
   { id: "finder" as AppType, icon: FinderIcon, label: "Finder", koreanLabel: "제작문의" },
-  { id: "safari" as AppType, icon: SafariIcon, label: "Safari", koreanLabel: "게시판" },
-  { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", koreanLabel: "채팅" },
+  { id: "safari" as AppType, icon: SafariIcon, label: "Safari", koreanLabel: "포트폴리오" },
+  { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", koreanLabel: "1:1 상담" },
   { id: "notes" as AppType, icon: NotesIcon, label: "Notes", koreanLabel: "소식" },
-  { id: "terminal" as AppType, icon: TerminalIcon, label: "Terminal", koreanLabel: "터미널" },
-  { id: "settings" as AppType, icon: SettingsIcon, label: "Settings", koreanLabel: "설정" },
+  { id: "terminal" as AppType, icon: TerminalIcon, label: "Terminal", koreanLabel: "파일 다운로드" },
+  { id: "settings" as AppType, icon: SettingsIcon, label: "Settings", koreanLabel: "FAQ · 설정" },
 ]
 
 export function Launchpad({ onClose, onOpenApp }: LaunchpadProps) {

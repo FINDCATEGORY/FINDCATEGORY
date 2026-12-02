@@ -1,792 +1,601 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
-  Send,
-  Phone,
-  Video,
-  Info,
+  MessageSquare,
   Search,
-  Users,
-  Sparkles,
-  Hash,
-  Circle,
-  Plus,
-  Smile,
   ShieldCheck,
-  CheckCheck,
-  Trash2,
-  UserMinus,
+  LogOut,
+  Lock,
+  Clock,
+  Inbox,
+  X,
+  Loader2,
+  RefreshCw,
+  ArrowRight,
 } from "lucide-react"
-import {
-  getStoredPermissions,
-  PERMISSIONS_UPDATED_EVENT,
-  type AppPermissions,
-} from "@/lib/permissions"
+import { STUDIO_CONFIG } from "@/data/studio"
 import { showNotification } from "@/components/NotificationBanner"
-import { triggerTemplateNotification } from "@/lib/notification-templates"
-import { useAuth } from "@/lib/auth"
 import {
-  INITIAL_MANAGED_USERS,
-  getStoredManagedUsers,
-  saveManagedUsers,
-  USERS_UPDATED_EVENT,
-  type ManagedUser,
-} from "@/lib/users"
+  ADMIN_AUTH_CHANGED_EVENT,
+  dispatchAdminAuthChanged,
+} from "@/components/admin-login-modal"
 import {
-  type ChatMessage,
-  MESSAGES_ROOM_UPDATED_EVENT,
-  getStoredMessagesThread,
-  saveMessagesThread,
-  isUserKickedFromMessages,
-  kickMemberFromMessages,
-  syncMessagesAutoJoin,
-} from "@/lib/messages-room"
+  CLIENT_CHAT_SESSIONS_UPDATED_EVENT,
+  getClientChatSessions,
+  removeClientChatSession,
+  type ClientChatSession,
+} from "@/lib/client-chat-sessions"
+import {
+  THREAD_STATUS_LABELS,
+  THREAD_STATUS_STYLES,
+  type ChatThreadPublic,
+  type ChatThreadStatus,
+} from "@/lib/validations/messages"
+import { ChatThreadPane } from "@/components/messages/chat-thread-pane"
 
-export interface CreatorMember {
-  id: string
-  name: string
-  email?: string
-  role: string
-  avatar: string
-  avatarBg: string
-  isOnline: boolean
-  isAdmin?: boolean
+export interface MessagesProps {
+  initialThreadId?: string
+  navigationRequestId?: number
+  onOpenFinderInquiry?: () => void
 }
 
-export type { ChatMessage }
+const ADMIN_STATUS_FILTERS: Array<{ id: ChatThreadStatus | "all"; label: string }> = [
+  { id: "all", label: "전체" },
+  { id: "new", label: "신규" },
+  { id: "in_progress", label: "진행중" },
+  { id: "completed", label: "완료" },
+]
 
-function getCreatorAvatar(user: ManagedUser): string {
-  if (user.avatar) return user.avatar
-  const email = (user.email || "").toLowerCase()
-  if (email === "minji@fashionarchive.io") return "🎨"
-  if (email === "elena@nordicfashion.com") return "🏔️"
-  if (email === "david@gorpcorelab.kr") return "🧥"
-  if (email === "alex@techwearcollective.com") return "👟"
-  return user.nickname?.trim().charAt(0).toUpperCase() || "U"
-}
-
-function mapManagedUsersToCreators(users: ManagedUser[]): CreatorMember[] {
-  return users
-    .filter((u) => !isUserKickedFromMessages(u.email, u.id))
-    .map((u) => ({
-      id: u.id,
-      name: u.nickname,
-      email: u.email,
-      role: u.role || (u.isAdmin ? "시스템 관리자" : "일반 회원"),
-      avatar: getCreatorAvatar(u),
-      avatarBg: u.avatarColor || "from-blue-600 via-indigo-600 to-purple-600",
-      isOnline: true,
-      isAdmin: u.isAdmin,
-    }))
-}
-
-export function Messages() {
-  const { user, isLoggedIn, isAdmin, isGuest, requireAuth } = useAuth()
-
-  // 참여자 상태 (Settings > 회원관리 데이터와 실시간 매칭, 내보낸 회원 제외)
-  const [members, setMembers] = useState<CreatorMember[]>(() => {
-    if (typeof window !== "undefined") {
-      return mapManagedUsersToCreators(getStoredManagedUsers())
+function formatShortDate(iso: string): string {
+  try {
+    const d = new Date(iso)
+    const now = new Date()
+    if (d.toDateString() === now.toDateString()) {
+      return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
     }
-    return mapManagedUsersToCreators(INITIAL_MANAGED_USERS)
-  })
-  const [searchMemberQuery, setSearchMemberQuery] = useState("")
+    return d.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })
+  } catch {
+    return ""
+  }
+}
 
-  // 실시간 단일 공용 스레드 메시지 상태 (localStorage 동기화)
-  const [messages, setMessages] = useState<ChatMessage[]>(() => getStoredMessagesThread())
-  const [newMessage, setNewMessage] = useState("")
-  const [showInfoMenu, setShowInfoMenu] = useState(false)
-  const infoMenuRef = useRef<HTMLDivElement>(null)
+export function Messages({
+  initialThreadId,
+  navigationRequestId,
+  onOpenFinderInquiry,
+}: MessagesProps = {}) {
+  // 관리자 서버 세션 상태
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [isDevFallback, setIsDevFallback] = useState(false)
+  const [showAdminModal, setShowAdminModal] = useState(false)
+  const [adminPassword, setAdminPassword] = useState("")
+  const [adminError, setAdminError] = useState<string | null>(null)
+  const [adminSubmitting, setAdminSubmitting] = useState(false)
 
-  const isCurrentUserKicked = Boolean(
-    isLoggedIn && user && isUserKickedFromMessages(user.email, user.id),
-  )
+  // 클라이언트 본인 세션 목록 (오직 본인 브라우저에 저장된 본인 1:1 방만 표시)
+  const [clientSessions, setClientSessions] = useState<ClientChatSession[]>([])
+  const [selectedClientThreadId, setSelectedClientThreadId] = useState<string | null>(null)
 
-  // Privacy & Security 권한 실시간 감지
-  const [permissions, setPermissions] = useState<AppPermissions>(() => getStoredPermissions())
+  // 관리자 전용 전체 클라이언트 대화방 목록
+  const [adminThreads, setAdminThreads] = useState<ChatThreadPublic[]>([])
+  const [selectedAdminThreadId, setSelectedAdminThreadId] = useState<string | null>(null)
+  const [adminStatusFilter, setAdminStatusFilter] = useState<ChatThreadStatus | "all">("all")
+  const [adminSearch, setAdminSearch] = useState("")
+  const [loadingAdminThreads, setLoadingAdminThreads] = useState(false)
 
+  // 1. 관리자 서버 세션 확인 및 상단 메뉴바 로그인/로그아웃 전역 동기화
   useEffect(() => {
-    const updatePerms = () => {
-      setPermissions(getStoredPermissions())
+    let active = true
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return
+        setIsAdmin(Boolean(data?.isAdmin))
+        setIsDevFallback(Boolean(data?.isDevFallback))
+      })
+      .catch(() => {})
+
+    const handleAdminChanged = (e: Event) => {
+      const detail = (e as CustomEvent<{ isAdmin?: boolean }>).detail
+      if (typeof detail?.isAdmin === "boolean") {
+        setIsAdmin(detail.isAdmin)
+        if (!detail.isAdmin) {
+          setAdminThreads([])
+          setSelectedAdminThreadId(null)
+        }
+      }
     }
-    const syncRoom = () => {
-      setMembers(mapManagedUsersToCreators(getStoredManagedUsers()))
-      setMessages(getStoredMessagesThread())
-    }
-    syncMessagesAutoJoin()
-    syncRoom()
-    window.addEventListener(PERMISSIONS_UPDATED_EVENT, updatePerms)
-    window.addEventListener(USERS_UPDATED_EVENT, syncRoom)
-    window.addEventListener(MESSAGES_ROOM_UPDATED_EVENT, syncRoom)
-    window.addEventListener("storage", updatePerms)
-    window.addEventListener("storage", syncRoom)
+    window.addEventListener(ADMIN_AUTH_CHANGED_EVENT, handleAdminChanged)
     return () => {
-      window.removeEventListener(PERMISSIONS_UPDATED_EVENT, updatePerms)
-      window.removeEventListener(USERS_UPDATED_EVENT, syncRoom)
-      window.removeEventListener(MESSAGES_ROOM_UPDATED_EVENT, syncRoom)
-      window.removeEventListener("storage", updatePerms)
-      window.removeEventListener("storage", syncRoom)
+      active = false
+      window.removeEventListener(ADMIN_AUTH_CHANGED_EVENT, handleAdminChanged)
     }
   }, [])
 
-  // 메시지 삭제 핸들러 (채팅 메시지 삭제 권한 연동)
-  const handleDeleteMessage = (id: string) => {
-    if (!permissions.messages.allowDelete) return
-    const updated = messages.filter((m) => m.id !== id)
-    setMessages(updated)
-    saveMessagesThread(updated)
-  }
-
-  // 대화 초기화 핸들러
-  const handleResetConversation = () => {
-    const resetMessages: ChatMessage[] = [
-      {
-        id: `sys-reset-${Date.now()}`,
-        senderId: "system",
-        senderName: "System",
-        senderAvatar: "✨",
-        text: "대화가 초기화되었습니다.",
-        time: "",
-        isMe: false,
-      },
-    ]
-    setMessages(resetMessages)
-    saveMessagesThread(resetMessages)
-    setShowInfoMenu(false)
-  }
-
-  // 관리자 전용: 회원 내보내기 핸들러
-  const handleKickMember = (member: CreatorMember) => {
-    if (!isAdmin || member.isAdmin) return
-    if (!window.confirm(`'${member.name}' 회원을 Messages 대화방에서 내보내시겠습니까?`)) return
-
-    kickMemberFromMessages({
-      id: member.id,
-      name: member.name,
-      email: member.email,
-    })
-    setMembers((prev) => prev.filter((m) => m.id !== member.id))
-    setMessages(getStoredMessagesThread())
-
-    showNotification({
-      app: "Messages",
-      title: "회원 내보내기 완료",
-      message: `‘${member.name}’ 회원을 대화방에서 내보냈습니다.`,
-      iconType: "messages",
-    })
-  }
-
+  // 2. 클라이언트 본인 세션 동기화
   useEffect(() => {
-    if (!showInfoMenu) return
-    const handleClickOutside = (e: MouseEvent) => {
-      if (infoMenuRef.current && !infoMenuRef.current.contains(e.target as Node)) {
-        setShowInfoMenu(false)
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [showInfoMenu])
-
-  // 자동 스크롤 참조
-  const messagesEndRef = useRef<HTMLDivElement>(null)
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }
-
-  useEffect(() => {
-    scrollToBottom()
-  }, [messages])
-
-  // 메시지 전송 핸들러
-  const handleSendMessage = () => {
-    if (!requireAuth("커뮤니티 채팅")) return
-    if (isCurrentUserKicked) return
-    const trimmed = newMessage.trim()
-    if (!trimmed) return
-
-    const nowTime = new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    })
-
-    const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      senderId: user?.id || "me",
-      senderName: user?.nickname || "나 (You)",
-      senderRole: user?.role,
-      senderAvatar: user?.nickname?.trim().charAt(0).toUpperCase() || "💡",
-      senderAvatarBg: user?.avatarColor,
-      senderIsAdmin: user?.isAdmin,
-      text: trimmed,
-      time: nowTime,
-      isMe: true,
-    }
-
-    const updated = [...messages, userMsg]
-    setMessages(updated)
-    saveMessagesThread(updated)
-    setNewMessage("")
-
-    // macOS 알림 배너 트리거 (템플릿 기반 본인 메시지 전송 확인)
-    const previewText = trimmed.length > 35 ? `${trimmed.substring(0, 35)}...` : trimmed
-    triggerTemplateNotification("message_sent", { text: previewText }, {
-      app: "Messages",
-      title: "메시지 전송 완료",
-      message: previewText,
-      iconType: "messages",
-    })
-  }
-
-  // 신규 유저 동적 입장 시뮬레이션
-  const handleSimulateNewUserJoin = () => {
-    const currentUsers = getStoredManagedUsers()
-
-    // 유저 풀 (아카이브 커뮤니티 감성의 개성 있는 크리에이터 목록)
-    const CREATOR_CANDIDATES = [
-      {
-        name: "Minji Cho",
-        role: "아카이브 큐레이터",
-        avatar: "🎨",
-        bg: "from-emerald-500 to-teal-700",
-        bio: "아웃도어 & 테크웨어 큐레이션",
-      },
-      {
-        name: "Elena Rostova",
-        role: "크리에이티브 디렉터",
-        avatar: "🏔️",
-        bg: "from-rose-500 to-pink-600",
-        bio: "북유럽 미니멀 브랜드 분석",
-      },
-      {
-        name: "David Park",
-        role: "고프코어 리뷰어",
-        avatar: "🧥",
-        bg: "from-amber-500 to-orange-600",
-        bio: "기능성 의류 및 테크웨어 아카이빙",
-      },
-      {
-        name: "Alex Chen",
-        role: "스트리트웨어 에디터",
-        avatar: "👟",
-        bg: "from-cyan-500 to-blue-600",
-        bio: "글로벌 패션 트렌드 리서치",
-      },
-      {
-        name: "Lucas Martin",
-        role: "빈티지 아카이비스트",
-        avatar: "🕶️",
-        bg: "from-violet-500 to-purple-600",
-        bio: "90s 빈티지 및 헤리티지웨어 수집가",
-      },
-      {
-        name: "Sara Kim",
-        role: "테크웨어 디자이너",
-        avatar: "⚡",
-        bg: "from-fuchsia-500 to-pink-600",
-        bio: "어반 테크니컬 어패럴 디자인",
-      },
-      {
-        name: "Kenji Sato",
-        role: "데님 컬렉터",
-        avatar: "👖",
-        bg: "from-indigo-500 to-blue-600",
-        bio: "재패니즈 셀비지 데님 아카이브",
-      },
-      {
-        name: "Hannah Schmidt",
-        role: "미니멀리스트 에디터",
-        avatar: "🌿",
-        bg: "from-teal-500 to-cyan-600",
-        bio: "지속가능 패션 및 미니멀 라이프스타일",
-      },
-      {
-        name: "Liam Vance",
-        role: "스니커 헤드",
-        avatar: "🔥",
-        bg: "from-orange-500 to-red-600",
-        bio: "리미티드 스니커즈 & 콜라보레이션 분석",
-      },
-      {
-        name: "Chloe Dupont",
-        role: "패션 저널리스트",
-        avatar: "✨",
-        bg: "from-purple-500 to-indigo-600",
-        bio: "글로벌 럭셔리 & 컨템포러리 브랜드 평론",
-      },
-    ]
-
-    // 이미 등록되어 있지 않은 후보 우선 선택
-    const available = CREATOR_CANDIDATES.filter(
-      (c) => !currentUsers.some((u) => u.nickname.toLowerCase() === c.name.toLowerCase()),
-    )
-    const picked =
-      available.length > 0
-        ? available[Math.floor(Math.random() * available.length)]
-        : {
-            name: `Creator_${Math.floor(Math.random() * 900) + 100}`,
-            role: "게스트 아카이비스트",
-            avatar: "✨",
-            bg: "from-indigo-500 via-purple-500 to-sky-500",
-            bio: "크리에이터 라운지 신규 게스트",
-          }
-
-    const uniqueSuffix = Date.now().toString().slice(-4)
-    const newId = `usr-sim-${Date.now()}`
-    const newEmail = `${picked.name.toLowerCase().replace(/[^a-z0-9]/g, "")}_${uniqueSuffix}@fashionarchive.io`
-
-    const newManagedUser: ManagedUser = {
-      id: newId,
-      nickname: picked.name,
-      email: newEmail,
-      role: picked.role,
-      isAdmin: false,
-      createdAt: new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "short" }),
-      avatarColor: picked.bg,
-      avatar: picked.avatar,
-      bio: picked.bio,
-    }
-
-    const updatedUsers = [...currentUsers, newManagedUser]
-    saveManagedUsers(updatedUsers)
-
-    // 즉시 로컬 members 상태에도 반영
-    const nextMembers = mapManagedUsersToCreators(updatedUsers)
-    setMembers(nextMembers)
-
-    // 라운지 입장 시스템 메시지 추가
-    const joinTime = new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    })
-    const systemNotice: ChatMessage = {
-      id: `sys-${Date.now()}`,
-      senderId: "system",
-      senderName: "System",
-      senderAvatar: "👋",
-      text: `🎉 ${newManagedUser.nickname}님이 라운지에 새로 참여하셨습니다.`,
-      time: joinTime,
-      isMe: false,
-    }
-
-    const currentThread = getStoredMessagesThread()
-    const updatedMessages = [...currentThread, systemNotice]
-    setMessages(updatedMessages)
-    saveMessagesThread(updatedMessages)
-
-    showNotification({
-      app: "Messages",
-      title: "새 참여자 입장 완료",
-      message: `${newManagedUser.nickname}님이 라운지에 새로 참여했습니다.`,
-      iconType: "messages",
-    })
-
-    // 0.8초 뒤 신규 참여자의 첫 인사말 메시지 자동 전송 시뮬레이션
-    setTimeout(() => {
-      const greetings = [
-        "안녕하세요! 라운지 초대 감사합니다 👋",
-        "반갑습니다! 새로운 브랜드 아카이브 소식 기대되네요 ✨",
-        "안녕하세요~ 요즘 고프코어 및 아웃도어 트렌드 리서치 중입니다!",
-        "라운지 참여했습니다! 다들 반갑습니다 :)",
-      ]
-      const randomGreeting = greetings[Math.floor(Math.random() * greetings.length)]
-      const replyTime = new Date().toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
+    const syncClientSessions = () => {
+      const list = getClientChatSessions()
+      setClientSessions(list)
+      setSelectedClientThreadId((prev) => {
+        if (initialThreadId && list.some((s) => s.threadId === initialThreadId)) {
+          return initialThreadId
+        }
+        if (prev && list.some((s) => s.threadId === prev)) return prev
+        return list[0]?.threadId ?? null
       })
-      const greetingMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
-        senderId: newManagedUser.id,
-        senderName: newManagedUser.nickname,
-        senderRole: newManagedUser.role,
-        senderAvatar: picked.avatar,
-        senderAvatarBg: picked.bg,
-        senderIsAdmin: false,
-        text: randomGreeting,
-        time: replyTime,
-        isMe: false,
-      }
-      const latestThread = getStoredMessagesThread()
-      const threadWithGreeting = [...latestThread, greetingMsg]
-      setMessages(threadWithGreeting)
-      saveMessagesThread(threadWithGreeting)
-    }, 800)
-  }
+    }
 
-  // 검색 필터링된 참여자 목록
-  const filteredMembers = members.filter(
-    (m) =>
-      m.name.toLowerCase().includes(searchMemberQuery.toLowerCase()) ||
-      m.role.toLowerCase().includes(searchMemberQuery.toLowerCase())
+    syncClientSessions()
+    window.addEventListener(CLIENT_CHAT_SESSIONS_UPDATED_EVENT, syncClientSessions)
+    window.addEventListener("storage", syncClientSessions)
+    return () => {
+      window.removeEventListener(CLIENT_CHAT_SESSIONS_UPDATED_EVENT, syncClientSessions)
+      window.removeEventListener("storage", syncClientSessions)
+    }
+  }, [initialThreadId, navigationRequestId])
+
+  // 외부에서 특정 threadId 지정해 열었을 때 반영
+  useEffect(() => {
+    if (!initialThreadId) return
+    if (isAdmin) {
+      setSelectedAdminThreadId(initialThreadId)
+    } else {
+      const sessions = getClientChatSessions()
+      if (sessions.some((s) => s.threadId === initialThreadId)) {
+        setSelectedClientThreadId(initialThreadId)
+      }
+    }
+  }, [initialThreadId, navigationRequestId, isAdmin])
+
+  // 3. 관리자 인박스 목록 조회 (초기 진입 · 필터/검색 변경 · 수동 새로고침 시에만 조회)
+  const fetchAdminThreads = useCallback(
+    async (silent = false) => {
+      if (!isAdmin) return
+      if (!silent) setLoadingAdminThreads(true)
+      try {
+        const params = new URLSearchParams()
+        if (adminStatusFilter !== "all") params.set("status", adminStatusFilter)
+        if (adminSearch.trim()) params.set("q", adminSearch.trim())
+        const res = await fetch(`/api/messages/threads?${params.toString()}`, {
+          cache: "no-store",
+        })
+        if (res.status === 401) {
+          setIsAdmin(false)
+          return
+        }
+        const data = await res.json().catch(() => ({}))
+        if (res.ok && data?.ok && Array.isArray(data.threads)) {
+          const list = data.threads as ChatThreadPublic[]
+          setAdminThreads(list)
+          setSelectedAdminThreadId((prev) => {
+            if (prev && list.some((t) => t.id === prev)) return prev
+            return list[0]?.id ?? null
+          })
+        }
+      } finally {
+        if (!silent) setLoadingAdminThreads(false)
+      }
+    },
+    [isAdmin, adminStatusFilter, adminSearch],
   )
 
-  const onlineCount = members.filter((m) => m.isOnline).length
+  useEffect(() => {
+    if (!isAdmin) return
+    void fetchAdminThreads(false)
+  }, [isAdmin, fetchAdminThreads])
+
+  // 관리자 로그인
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setAdminError(null)
+    setAdminSubmitting(true)
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: adminPassword }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.ok) {
+        setAdminError(data?.error || "인증에 실패했습니다.")
+        return
+      }
+      setIsAdmin(true)
+      dispatchAdminAuthChanged(true)
+      setAdminPassword("")
+      setShowAdminModal(false)
+      showNotification({
+        app: "Messages",
+        title: "관리자 상담 인박스 활성화",
+        message: "클라이언트별 1:1 문의 대화방을 관리할 수 있습니다.",
+        iconType: "messages",
+      })
+    } catch {
+      setAdminError("서버 연결을 확인해 주세요.")
+    } finally {
+      setAdminSubmitting(false)
+    }
+  }
+
+  // 관리자 로그아웃
+  const handleAdminLogout = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" }).catch(() => {})
+    setIsAdmin(false)
+    dispatchAdminAuthChanged(false)
+    setAdminThreads([])
+    setSelectedAdminThreadId(null)
+    showNotification({
+      app: "Messages",
+      title: "관리자 모드 종료",
+      message: "일반 클라이언트 뷰로 전환되었습니다.",
+      iconType: "messages",
+    })
+  }
+
+  const activeClientSession =
+    clientSessions.find((s) => s.threadId === selectedClientThreadId) || null
+
+  const totalAdminUnread = adminThreads.reduce((sum, t) => sum + (t.unreadByAdmin || 0), 0)
 
   return (
-    <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 font-sans select-none overflow-hidden">
-      {/* ───────────────── 상단 헤더: 브랜드 커뮤니티 라운지 (Active Creators 위) ───────────────── */}
-      <div className="h-12 md:h-14 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between px-3.5 md:px-5 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md select-none shrink-0 relative z-30">
-        <div className="flex items-center gap-2 md:gap-2.5 min-w-0">
-          {/* 샵버튼: 모바일에서는 숨김 */}
-          <div className="hidden md:flex w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 items-center justify-center font-bold shrink-0">
-            <Hash className="w-4 h-4" />
+    <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 font-sans select-none overflow-hidden relative">
+      {/* ───────────────── TOP HEADER ───────────────── */}
+      <div className="h-12 md:h-13 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between px-3.5 md:px-5 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md shrink-0 z-20">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <MessageSquare className="w-4 h-4" />
           </div>
-          <span className="font-bold text-sm md:text-base text-slate-900 dark:text-zinc-100 truncate">
-            브랜드 커뮤니티 라운지
+          <span className="font-bold text-sm text-slate-900 dark:text-zinc-100 truncate">
+            {isAdmin ? "클라이언트 1:1 상담 인박스" : "1:1 제작 상담"}
           </span>
-        </div>
-
-        <div className="flex items-center gap-1 text-slate-400 relative shrink-0" ref={infoMenuRef}>
-          <button
-            type="button"
-            className="hidden sm:flex p-2 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
-          >
-            <Phone className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            className="hidden sm:flex p-2 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
-          >
-            <Video className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowInfoMenu((prev) => !prev)}
-            title="대화 정보 및 초기화"
-            className={`p-2 rounded-lg transition-colors cursor-pointer ${
-              showInfoMenu
-                ? "bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-800"
-            }`}
-          >
-            <Info className="w-4 h-4" />
-          </button>
-
-          {showInfoMenu && (
-            <div className="absolute right-0 top-11 w-56 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl shadow-lg p-2 z-30 animate-in fade-in zoom-in-95 duration-150">
-              <div className="px-2.5 py-2 border-b border-slate-100 dark:border-zinc-800 mb-1.5">
-                <div className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
-                  라운지 대화 관리
-                </div>
-                <div className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
-                  브랜드 커뮤니티 라운지 · 메시지 {messages.filter((m) => m.senderId !== "system").length}개
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleResetConversation}
-                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer text-left"
-              >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>대화 초기화</span>
-              </button>
-            </div>
+          {isAdmin && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
+              관리자
+            </span>
+          )}
+          {isAdmin && totalAdminUnread > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-blue-600 text-white shrink-0">
+              {totalAdminUnread}
+            </span>
           )}
         </div>
-      </div>
 
-      {/* ───────────────── 하단 본문: 좌측 사이드바(Active Creators) + 우측 채팅창 ───────────────── */}
-      <div className="flex-1 flex flex-col landscape:flex-row md:flex-row overflow-hidden min-h-0">
-        {/* 1. SIDEBAR (Active Creators) */}
-        <div className="w-full landscape:w-64 md:w-72 border-b landscape:border-b-0 landscape:border-r md:border-b-0 md:border-r border-slate-200/80 dark:border-zinc-800 flex flex-col bg-slate-50/70 dark:bg-zinc-950/70 backdrop-blur-md shrink-0 z-10">
-          {/* 상단 헤더: Active Creators & 온라인 수치 */}
-          <div className="p-2.5 md:p-3.5 border-b border-slate-200/70 dark:border-zinc-800 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <Users className="w-3.5 h-3.5 md:w-4 md:h-4 text-blue-600 dark:text-blue-400" />
-              <span className="font-bold text-xs text-slate-800 dark:text-zinc-100">
-                Active Creators
-              </span>
-              <span className="text-[10px] md:text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 px-2 py-0.2 rounded-full flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {onlineCount}
-              </span>
-            </div>
-
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isAdmin ? (
             <button
               type="button"
-              onClick={handleSimulateNewUserJoin}
-              title="새로운 참여자 참여시키기"
-              className="w-6 h-6 md:w-7 md:h-7 rounded-full border border-blue-400 dark:border-blue-500 text-blue-500 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+              onClick={() => void handleAdminLogout()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-medium text-slate-600 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              title="관리자 로그아웃"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">관리자 종료</span>
             </button>
-          </div>
-
-          {/* 참여자 검색창 (PC 및 모바일 가로에서 표시) */}
-          <div className="hidden landscape:block md:block p-2.5 border-b border-slate-200/50 dark:border-zinc-800/80 shrink-0">
-            <div className="flex items-center gap-1.5 bg-slate-200/60 dark:bg-zinc-800/80 rounded-lg px-2.5 py-1.5 text-xs">
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <input
-                type="text"
-                placeholder="참여자 또는 직무 검색..."
-                value={searchMemberQuery}
-                onChange={(e) => setSearchMemberQuery(e.target.value)}
-                className="bg-transparent outline-none w-full text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* 참여자 목록 (모바일 세로에서는 가로 아바타 스크롤 바, 모바일 가로/PC에서는 세로 스크롤 목록) */}
-          <div className="flex flex-row landscape:flex-col md:flex-col overflow-x-auto landscape:overflow-y-auto md:overflow-y-auto landscape:divide-y md:divide-y divide-slate-100/60 dark:divide-zinc-800/40 p-1.5 gap-2 landscape:gap-0 md:gap-0 scrollbar-none shrink-0 max-h-16 landscape:max-h-none md:max-h-none">
-            {filteredMembers.map((member) => (
-              <div
-                key={member.id}
-                className="p-1.5 landscape:p-2.5 md:p-2.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-zinc-800/50 transition-colors flex items-center gap-2 md:gap-3 cursor-default group shrink-0"
-                title={`${member.name} (${member.isOnline ? "온라인" : "오프라인"})`}
-              >
-                {/* 아바타 & 실시간 상태 뱃지 */}
-                <div className="relative shrink-0">
-                  <div
-                    className={`w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-tr ${member.avatarBg} text-white font-bold flex items-center justify-center text-xs md:text-base shadow-2xs group-hover:scale-105 transition-transform`}
-                  >
-                    {member.avatar}
-                  </div>
-                  {member.isOnline ? (
-                    <span
-                      className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-900"
-                      title="온라인"
-                    />
-                  ) : (
-                    <span
-                      className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full bg-slate-400 border-2 border-white dark:border-zinc-900"
-                      title="오프라인"
-                    />
-                  )}
-                </div>
-
-                {/* 닉네임 및 상태 / 관리자 내보내기 버튼 (PC 및 모바일 가로에서 표시) */}
-                <div className="hidden landscape:block md:block flex-1 min-w-0 text-left">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-semibold text-xs text-slate-800 dark:text-zinc-100 truncate">
-                        {member.name}
-                      </span>
-                      {member.isAdmin && (
-                        <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
-                          관리자
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {member.isOnline && (
-                        <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">
-                          온라인
-                        </span>
-                      )}
-                      {isAdmin && !member.isAdmin && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleKickMember(member)
-                          }}
-                          className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 flex items-center gap-0.5 transition-colors cursor-pointer"
-                          title={`${member.name} 내보내기`}
-                        >
-                          <UserMinus className="w-2.5 h-2.5" />
-                          <span>내보내기</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* 사이드바 하단 정보 (PC 및 가로 모드에서만 표시) */}
-          <div className="hidden landscape:flex md:flex p-3 border-t border-slate-200/70 dark:border-zinc-800 text-[11px] text-slate-400 dark:text-zinc-500 items-center justify-between">
-            <span>총 {members.length}명의 크리에이터</span>
-            <span className="text-[10px] text-emerald-600 flex items-center gap-1 font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Live
-            </span>
-          </div>
-        </div>
-
-        {/* 2. CHAT AREA: SHARED GROUP CHATROOM */}
-        <div className="flex-1 flex flex-col h-full overflow-hidden bg-white dark:bg-zinc-900">
-          {/* ───────────────── 3. MESSAGE THREAD AREA ───────────────── */}
-          <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4">
-          {/* 환영 안내 배너 */}
-          <div className="flex justify-center my-2">
-            <div className="bg-slate-100 dark:bg-zinc-800/80 text-slate-500 dark:text-zinc-400 text-[11px] px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-2xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>
-                <strong>브랜드 커뮤니티 라운지</strong>에 오신 것을 환영합니다! 🎉
-              </span>
-            </div>
-          </div>
-
-          {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400 dark:text-zinc-500">
-              <p className="text-[13px] font-medium">아직 대화가 없습니다.</p>
-              <p className="text-[11px] mt-1">아래 입력창에 메시지를 입력해 대화를 시작해 보세요.</p>
-            </div>
-          )}
-
-          {messages.map((message) => {
-            // 시스템 안내 메시지
-            if (message.senderId === "system") {
-              return (
-                <div key={message.id} className="flex justify-center my-1">
-                  <span className="text-[11px] text-slate-400 bg-slate-50 dark:bg-zinc-800/50 px-3 py-1 rounded-full border border-slate-200/60 dark:border-zinc-800">
-                    {message.text}
-                  </span>
-                </div>
-              )
-            }
-
-            // 본인 메시지 (파란색 말풍선, 오른쪽 정렬)
-            if (message.isMe) {
-              return (
-                <div key={message.id} className="flex flex-col items-end animate-in fade-in duration-150">
-                  <div className="max-w-xs sm:max-w-md md:max-w-lg bg-[#007AFF] text-white rounded-2xl rounded-br-xs px-4 py-2.5 shadow-xs text-xs leading-relaxed break-words">
-                    <p>{message.text}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-400">
-                    <span>{message.time}</span>
-                    <CheckCheck className="w-3 h-3 text-blue-500 inline" />
-                    {permissions.messages.allowDelete && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMessage(message.id)}
-                        className="text-slate-400 hover:text-rose-500 transition-colors p-0.5 ml-1"
-                        title="메시지 삭제"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            }
-
-            // 다른 참여자 메시지 (회색 말풍선, 왼쪽 정렬, 상단 닉네임/직무 노출)
-            return (
-              <div
-                key={message.id}
-                className="flex items-start gap-2.5 max-w-xs sm:max-w-md md:max-w-lg animate-in fade-in duration-150 group"
-              >
-                {/* 발신자 아바타 */}
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shadow-2xs shrink-0 mt-0.5 ${
-                    message.senderAvatarBg
-                      ? `bg-gradient-to-tr ${message.senderAvatarBg} text-white`
-                      : "bg-slate-200 dark:bg-zinc-800"
-                  }`}
-                >
-                  {message.senderAvatar}
-                </div>
-
-                {/* 메시지 바디 */}
-                <div className="flex flex-col items-start min-w-0">
-                  {/* 말풍선 상단 닉네임 & 직무 뱃지 */}
-                  <div className="flex items-center gap-1.5 mb-1 pl-1">
-                    <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
-                      {message.senderName}
-                    </span>
-                    {message.senderIsAdmin && (
-                      <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold">
-                        관리자
-                      </span>
-                    )}
-                    {message.senderRole && (
-                      <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-zinc-800 text-blue-600 dark:text-blue-400 font-semibold">
-                        {message.senderRole}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 회색 말풍선 */}
-                  <div className="bg-[#E9E9EB] dark:bg-zinc-800 text-slate-900 dark:text-zinc-100 rounded-2xl rounded-tl-xs px-4 py-2.5 shadow-xs text-xs leading-relaxed break-words">
-                    <p>{message.text}</p>
-                  </div>
-
-                  {/* 전송 시각 & 삭제 권한 활성화 시 삭제 버튼 */}
-                  <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-400 pl-1">
-                    <span>{message.time}</span>
-                    {permissions.messages.allowDelete && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMessage(message.id)}
-                        className="text-slate-400 hover:text-rose-500 transition-colors p-0.5"
-                        title="메시지 삭제"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* ───────────────── 4. INPUT BAR: MESSAGE #LOUNGE... ───────────────── */}
-        <div className="p-3.5 border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 select-none shrink-0">
-          {isCurrentUserKicked ? (
-            <div className="flex items-center justify-center py-2.5 px-4 rounded-full bg-rose-50 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/60 text-xs text-rose-600 dark:text-rose-400 max-w-lg mx-auto">
-              <span>🚫 관리자에 의해 Messages 라운지에서 내보내졌습니다.</span>
-            </div>
-          ) : permissions.messages.allowTextInput ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                handleSendMessage()
-              }}
-              className="flex items-center gap-2 max-w-4xl mx-auto"
-            >
-              <div className="flex-1 flex items-center gap-2 bg-slate-100 dark:bg-zinc-800/90 border border-slate-200 dark:border-zinc-700/80 rounded-full px-4 py-2 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent transition-all">
-                {permissions.messages.allowAttachment && (
-                  <button
-                    type="button"
-                    className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer transition-colors"
-                    title="이모티콘 및 파일 첨부"
-                  >
-                    <Smile className="w-4 h-4" />
-                  </button>
-                )}
-                <input
-                  type="text"
-                  placeholder={isGuest ? "로그인이 필요합니다" : "메시지 보내기..."}
-                  value={newMessage}
-                  onChange={(e) => {
-                    if (isGuest) {
-                      requireAuth("커뮤니티 채팅")
-                      return
-                    }
-                    setNewMessage(e.target.value)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault()
-                      handleSendMessage()
-                    }
-                  }}
-                  className="flex-1 bg-transparent outline-none text-xs text-slate-800 dark:text-zinc-100 placeholder:text-slate-400"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={!newMessage.trim()}
-                className="w-9 h-9 rounded-full bg-[#007AFF] hover:bg-blue-600 disabled:opacity-40 disabled:hover:bg-[#007AFF] text-white flex items-center justify-center shadow-sm transition-all hover:scale-105 shrink-0 cursor-pointer"
-                title="메시지 전송"
-              >
-                <Send className="w-4 h-4 ml-0.5" />
-              </button>
-            </form>
           ) : (
-            <div className="flex items-center justify-center py-2.5 px-4 rounded-full bg-slate-100/70 dark:bg-zinc-800/60 border border-slate-200/60 dark:border-zinc-700/60 text-xs text-slate-500 dark:text-zinc-400 max-w-lg mx-auto">
-              <span>🔒 관리자 권한 설정에 의해 메시지 입력 버튼 및 전송이 비활성화되었습니다.</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAdminError(null)
+                setShowAdminModal(true)
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+              title="스튜디오 관리자 로그인"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">관리자</span>
+            </button>
           )}
         </div>
       </div>
+
+      {/* ───────────────── MAIN BODY ───────────────── */}
+      {isAdmin ? (
+        /* ─────────── ADMIN INBOX MODE ─────────── */
+        <div className="flex-1 flex flex-col landscape:flex-row md:flex-row overflow-hidden min-h-0">
+          {/* Left Sidebar: All Client Threads */}
+          <aside className="w-full landscape:w-68 md:w-72 border-b landscape:border-b-0 landscape:border-r md:border-b-0 md:border-r border-slate-200/80 dark:border-zinc-800 flex flex-col bg-slate-50/70 dark:bg-zinc-950/70 shrink-0 min-h-0 max-h-48 landscape:max-h-none md:max-h-none">
+            <div className="p-2.5 border-b border-slate-200/70 dark:border-zinc-800 space-y-2 shrink-0">
+              <div className="flex items-center gap-1.5">
+                <div className="flex-1 flex items-center gap-1.5 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                  <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={adminSearch}
+                    onChange={(e) => setAdminSearch(e.target.value)}
+                    placeholder="클라이언트 · 접수번호 검색"
+                    className="bg-transparent outline-none w-full text-xs text-slate-800 dark:text-zinc-100 placeholder:text-slate-400"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void fetchAdminThreads(true)}
+                  className="p-1.5 rounded-lg border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+                  title="상담 목록 새로고침"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+                {ADMIN_STATUS_FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setAdminStatusFilter(f.id)}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                      adminStatusFilter === f.id
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-200/60 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-200"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800/60">
+              {loadingAdminThreads && adminThreads.length === 0 ? (
+                <div className="py-10 flex items-center justify-center text-xs text-slate-400 gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>불러오는 중...</span>
+                </div>
+              ) : adminThreads.length === 0 ? (
+                <div className="py-10 px-4 text-center text-xs text-slate-400 dark:text-zinc-500 space-y-1">
+                  <Inbox className="w-6 h-6 mx-auto opacity-50" />
+                  <p>접수된 클라이언트 상담이 없습니다.</p>
+                </div>
+              ) : (
+                adminThreads.map((t) => {
+                  const active = selectedAdminThreadId === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedAdminThreadId(t.id)}
+                      className={`w-full text-left p-3 transition-colors cursor-pointer space-y-1 ${
+                        active
+                          ? "bg-blue-50/90 dark:bg-blue-950/40"
+                          : "hover:bg-slate-100/80 dark:hover:bg-zinc-800/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-xs font-bold text-slate-900 dark:text-zinc-100 truncate">
+                            {t.clientName}
+                          </span>
+                          {t.clientCompany && (
+                            <span className="text-[10px] text-slate-400 truncate">
+                              {t.clientCompany}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                          {formatShortDate(t.lastMessageAt)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                          {t.lastMessagePreview}
+                        </p>
+                        {t.unreadByAdmin > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-blue-600 text-white shrink-0">
+                            {t.unreadByAdmin}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1 pt-0.5">
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {t.inquiryId}
+                        </span>
+                        <span
+                          className={`text-[9px] font-semibold px-1.5 py-0.2 rounded-full border ${THREAD_STATUS_STYLES[t.status]}`}
+                        >
+                          {THREAD_STATUS_LABELS[t.status]}
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </aside>
+
+          {/* Right Pane: Selected Client 1:1 Thread */}
+          {selectedAdminThreadId ? (
+            <ChatThreadPane
+              key={selectedAdminThreadId}
+              threadId={selectedAdminThreadId}
+              viewerRole="admin"
+              onThreadUpdated={(updated) => {
+                setAdminThreads((prev) =>
+                  prev.map((item) => (item.id === updated.id ? updated : item)),
+                )
+              }}
+              onThreadEnded={(endedId) => {
+                setAdminThreads((prev) => {
+                  const next = prev.filter((item) => item.id !== endedId)
+                  setSelectedAdminThreadId(next[0]?.id ?? null)
+                  return next
+                })
+              }}
+            />
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 dark:text-zinc-500 space-y-1.5">
+              <Inbox className="w-8 h-8 stroke-[1.5] opacity-60" />
+              <p className="text-xs font-medium">좌측에서 상담할 클라이언트를 선택해 주세요.</p>
+            </div>
+          )}
+        </div>
+      ) : clientSessions.length === 0 ? (
+        /* ─────────── EMPTY CLIENT STATE (메시지 안내만 표시) ─────────── */
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-slate-50/40 dark:bg-zinc-950/50 space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <MessageSquare className="w-6 h-6" />
+          </div>
+          <div className="space-y-1 max-w-sm">
+            <p className="text-sm font-bold text-slate-900 dark:text-zinc-100">
+              진행 중인 1:1 상담 메시지가 없습니다
+            </p>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
+              Finder(제작 문의)에서 의뢰를 접수하시면 담당 매니저와 1:1로 대화할 수 있는 전용
+              메시지방이 자동으로 열립니다.
+            </p>
+          </div>
+          {onOpenFinderInquiry && (
+            <button
+              type="button"
+              onClick={onOpenFinderInquiry}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              <span>제작 문의 작성하기</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      ) : (
+        /* ─────────── CLIENT PRIVATE 1:1 MODE ─────────── */
+        <div className="flex-1 flex flex-col landscape:flex-row md:flex-row overflow-hidden min-h-0">
+          {/* Left Sidebar: ONLY this client's own room(s) */}
+          <aside className="w-full landscape:w-60 md:w-64 border-b landscape:border-b-0 landscape:border-r md:border-b-0 md:border-r border-slate-200/80 dark:border-zinc-800 flex flex-col justify-between bg-slate-50/70 dark:bg-zinc-950/70 shrink-0">
+            <div className="flex flex-col min-h-0">
+              <div className="px-3 py-2.5 border-b border-slate-200/70 dark:border-zinc-800 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                  내 상담방 ({clientSessions.length})
+                </span>
+              </div>
+
+              <div className="flex flex-row landscape:flex-col md:flex-col overflow-x-auto landscape:overflow-y-auto md:overflow-y-auto p-1.5 gap-1.5 landscape:gap-1 md:gap-1 scrollbar-none">
+                {clientSessions.map((session) => {
+                  const active = selectedClientThreadId === session.threadId
+                  return (
+                    <button
+                      key={session.threadId}
+                      type="button"
+                      onClick={() => setSelectedClientThreadId(session.threadId)}
+                      className={`text-left px-3 py-2 rounded-xl transition-colors cursor-pointer shrink-0 ${
+                        active
+                          ? "bg-blue-600 text-white shadow-xs"
+                          : "bg-white/80 dark:bg-zinc-900/70 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-100 border border-slate-200/70 dark:border-zinc-800"
+                      }`}
+                    >
+                      <div className="text-xs font-bold truncate">
+                        {session.clientName}
+                        {session.clientCompany ? ` · ${session.clientCompany}` : ""}
+                      </div>
+                      <div
+                        className={`text-[10px] font-mono mt-0.5 ${
+                          active ? "text-blue-100" : "text-slate-400 dark:text-zinc-500"
+                        }`}
+                      >
+                        {session.inquiryId}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="hidden landscape:block md:block p-3 border-t border-slate-200/70 dark:border-zinc-800 space-y-1 text-[11px] text-slate-500 dark:text-zinc-400">
+              <div className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-300">
+                <Lock className="w-3 h-3 text-emerald-500" />
+                <span>비공개 1:1 보호 적용됨</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[10px]">
+                <Clock className="w-3 h-3 text-slate-400" />
+                <span>{STUDIO_CONFIG.responseSla}</span>
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Pane: Client's Own 1:1 Thread */}
+          {activeClientSession ? (
+            <ChatThreadPane
+              key={activeClientSession.threadId}
+              threadId={activeClientSession.threadId}
+              viewerRole="client"
+              accessToken={activeClientSession.accessToken}
+              onThreadEnded={(endedId) => {
+                const remaining = removeClientChatSession(endedId)
+                setClientSessions(remaining)
+                setSelectedClientThreadId(remaining[0]?.threadId ?? null)
+              }}
+              onAccessDenied={() => {
+                const remaining = removeClientChatSession(activeClientSession.threadId)
+                setClientSessions(remaining)
+                setSelectedClientThreadId(remaining[0]?.threadId ?? null)
+              }}
+            />
+          ) : null}
+        </div>
+      )}
+
+      {/* ───────────────── ADMIN LOGIN MODAL ───────────────── */}
+      {showAdminModal && (
+        <div
+          className="absolute inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowAdminModal(false)}
+        >
+          <form
+            onSubmit={handleAdminLogin}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 shadow-2xl space-y-3.5"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-blue-600" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100">
+                  관리자 인박스 인증
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAdminModal(false)}
+                className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-400 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+              전체 클라이언트별 1:1 상담 목록을 확인하고 답변하려면 관리자 비밀번호를 입력해 주세요.
+            </p>
+
+            {isDevFallback && (
+              <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 px-2.5 py-1.5 text-[10px] text-amber-700 dark:text-amber-300">
+                개발 환경 기본 비밀번호: <code className="font-mono font-bold">admin</code>{" "}
+                (운영 시 <code className="font-mono">ADMIN_PASSWORD</code> 설정)
+              </div>
+            )}
+
+            {adminError && (
+              <p className="text-[11px] text-rose-600 dark:text-rose-400">{adminError}</p>
+            )}
+
+            <input
+              type="password"
+              required
+              autoFocus
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              placeholder="관리자 비밀번호"
+              className="w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500"
+            />
+
+            <button
+              type="submit"
+              disabled={adminSubmitting}
+              className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              {adminSubmitting ? "인증 중..." : "관리자 인박스 열기"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
-  </div>
-)
+  )
 }

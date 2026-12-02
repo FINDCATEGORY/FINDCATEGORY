@@ -4,9 +4,10 @@ import { useEffect, useState } from "react"
 
 interface BootScreenProps {
   onSkip?: () => void
+  onComplete?: () => void
 }
 
-export function BootScreen({ onSkip }: BootScreenProps) {
+export function BootScreen({ onSkip, onComplete }: BootScreenProps) {
   const [progress, setProgress] = useState(0)
 
   useEffect(() => {
@@ -18,10 +19,18 @@ export function BootScreen({ onSkip }: BootScreenProps) {
         }
         return prev + 4
       })
-    }, 30)
+    }, 45)
 
     return () => clearInterval(interval)
   }, [])
+
+  useEffect(() => {
+    if (progress < 100 || !onComplete) return
+    const doneTimer = setTimeout(() => {
+      onComplete()
+    }, 200)
+    return () => clearTimeout(doneTimer)
+  }, [progress, onComplete])
 
   useEffect(() => {
     if (!onSkip) return

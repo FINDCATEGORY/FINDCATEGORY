@@ -23,11 +23,11 @@ interface DockProps {
 
 export const dockApps = [
   { id: "finder" as AppType, icon: FinderIcon, label: "Finder", subLabel: "제작문의" },
-  { id: "safari" as AppType, icon: SafariIcon, label: "Safari", subLabel: "게시판" },
-  { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", subLabel: "채팅" },
+  { id: "safari" as AppType, icon: SafariIcon, label: "Safari", subLabel: "포트폴리오" },
+  { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", subLabel: "1:1 상담" },
   { id: "notes" as AppType, icon: NotesIcon, label: "Notes", subLabel: "소식" },
-  { id: "terminal" as AppType, icon: TerminalIcon, label: "Terminal", subLabel: "터미널" },
-  { id: "settings" as AppType, icon: SettingsIcon, label: "Settings", subLabel: "설정" },
+  { id: "terminal" as AppType, icon: TerminalIcon, label: "Terminal", subLabel: "파일 다운로드" },
+  { id: "settings" as AppType, icon: SettingsIcon, label: "Settings", subLabel: "FAQ · 설정" },
 ]
 
 export function Dock({

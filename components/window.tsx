@@ -225,7 +225,7 @@ export function Window({
               height:
                 typeof window !== "undefined" && window.innerWidth < 768
                   ? "calc(100% - 42px - 104px)"
-                  : "calc(100% - 28px)",
+                  : "calc(100% - 28px - 124px)",
               zIndex,
             }
           : {

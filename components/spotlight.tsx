@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useEffect, useRef, useMemo } from "react"
-import { Search, X, User, UserPlus, SlidersHorizontal, Volume2 } from "lucide-react"
+import { Search, X, SlidersHorizontal, Volume2 } from "lucide-react"
 import { PORTFOLIO_PROJECTS, getCategoryMeta } from "@/data/portfolio"
 import type { AppType } from "./macos-desktop"
 import {
@@ -30,18 +30,6 @@ interface SpotlightProps {
   onLaunchpadClick?: () => void
   onControlCenterClick?: () => void
 }
-
-const UserIconWrapper = () => (
-  <div className="w-full h-full rounded-[22%] bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-xs">
-    <User className="w-4 h-4" />
-  </div>
-)
-
-const UserPlusIconWrapper = () => (
-  <div className="w-full h-full rounded-[22%] bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-xs">
-    <UserPlus className="w-4 h-4" />
-  </div>
-)
 
 const ControlCenterIconWrapper = () => (
   <div className="w-full h-full rounded-[22%] bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center text-white shadow-xs">
@@ -83,67 +71,47 @@ export function Spotlight({
   const allItems = useMemo(
     () => [
       {
+        id: "studio-contact",
+        label: "Finder · 제작 문의",
+        subLabel: "홈페이지 제작 · 디자인 · 영상 · 아트드로잉 설문형 서비스 의뢰",
+        keywords: [
+          "finder",
+          "파인더",
+          "제작 문의",
+          "서비스 의뢰",
+          "문의",
+          "상담",
+          "의뢰",
+          "견적",
+          "설문",
+          "홈페이지 제작",
+          "디자인",
+          "영상",
+          "아트드로잉",
+          "contact",
+          "신청",
+        ],
+        type: "서비스 의뢰",
+        icon: FinderIcon,
+        action: () => onOpenApp("finder", "Finder · 제작 문의"),
+      },
+      {
         id: "safari",
-        label: "Safari",
-        subLabel: "한줄 게시판 및 웹 브라우저",
-        keywords: ["safari", "사파리", "게시판", "한줄게시판", "인터넷", "웹", "web", "board"],
+        label: "Safari · 포트폴리오",
+        subLabel: "FINDCATEGORY 포트폴리오 및 웹 브라우저",
+        keywords: ["safari", "사파리", "포트폴리오", "작업물", "레퍼런스", "사례", "인터넷", "웹", "web", "portfolio"],
         type: "애플리케이션",
         icon: SafariIcon,
-        action: () => onOpenApp("safari", "Safari"),
-      },
-      {
-        id: "studio-portfolio",
-        label: "포트폴리오 (Finder)",
-        subLabel: "Finder - 웹사이트 제작 사례 및 성과 케이스 스터디",
-        keywords: ["포트폴리오", "portfolio", "작업물", "레퍼런스", "사례", "finder", "파인더", "스튜디오", "웹사이트", "제작"],
-        type: "웹 제작 스튜디오",
-        icon: FinderIcon,
-        action: () => onOpenApp("finder", "Finder", { finderFolderId: "portfolio" }),
-      },
-      {
-        id: "studio-services",
-        label: "서비스 안내",
-        subLabel: "Finder - 기업·브랜드, 랜딩페이지, SaaS, 리뉴얼 제작 영역",
-        keywords: ["서비스", "service", "랜딩", "브랜드", "saas", "리뉴얼"],
-        type: "웹 제작 스튜디오",
-        icon: FinderIcon,
-        action: () => onOpenApp("finder", "Finder", { finderFolderId: "services" }),
-      },
-      {
-        id: "studio-process",
-        label: "제작 프로세스",
-        subLabel: "Finder - 기획부터 런칭까지 5단계 제작 과정",
-        keywords: ["프로세스", "process", "일정", "진행", "단계", "절차"],
-        type: "웹 제작 스튜디오",
-        icon: FinderIcon,
-        action: () => onOpenApp("finder", "Finder", { finderFolderId: "process" }),
-      },
-      {
-        id: "studio-pricing",
-        label: "요금 · 예상견적",
-        subLabel: "Finder - Starter / Growth / Custom 패키지 및 견적 안내",
-        keywords: ["요금", "견적", "가격", "pricing", "비용", "플랜"],
-        type: "웹 제작 스튜디오",
-        icon: FinderIcon,
-        action: () => onOpenApp("finder", "Finder", { finderFolderId: "pricing" }),
+        action: () => onOpenApp("safari", "Safari", { initialUrl: "https://findcategory.com/portfolio" }),
       },
       {
         id: "studio-faq",
         label: "자주 묻는 질문 (FAQ)",
-        subLabel: "Finder - 제작 기간, 결제, 소유권, 유지보수 Q&A",
-        keywords: ["faq", "질문", "자주묻는질문", "소유권", "유지보수", "결제"],
+        subLabel: "Settings - 제작 기간, 결제, 소유권, 유지보수 Q&A",
+        keywords: ["faq", "질문", "자주묻는질문", "소유권", "유지보수", "결제", "settings"],
         type: "웹 제작 스튜디오",
-        icon: FinderIcon,
-        action: () => onOpenApp("finder", "Finder", { finderFolderId: "faq" }),
-      },
-      {
-        id: "studio-contact",
-        label: "제작 문의",
-        subLabel: "Finder - 프로젝트 제작 상담 및 무료 견적 신청",
-        keywords: ["제작 문의", "문의", "상담", "의뢰", "contact", "신청"],
-        type: "웹 제작 스튜디오",
-        icon: FinderIcon,
-        action: () => onOpenApp("finder", "Finder", { finderFolderId: "contact" }),
+        icon: SettingsIcon,
+        action: () => onOpenApp("settings", "Settings", { settingsCategory: "자주 묻는 질문" }),
       },
       ...PORTFOLIO_PROJECTS.map((project) => {
         const cat = getCategoryMeta(project.category)
@@ -160,16 +128,18 @@ export function Spotlight({
             "케이스스터디",
           ],
           type: "포트폴리오 사례",
-          icon: FinderIcon,
+          icon: SafariIcon,
           action: () =>
-            onOpenApp("finder", "Finder", { finderFolderId: `project:${project.id}` }),
+            onOpenApp("safari", "Safari", {
+              initialUrl: `https://findcategory.com/portfolio/${project.slug}`,
+            }),
         }
       }),
       {
         id: "messages",
         label: "Messages",
-        subLabel: "실시간 대화 및 채팅",
-        keywords: ["messages", "메시지", "채팅", "chat", "대화", "톡"],
+        subLabel: "클라이언트 전용 1:1 제작 상담",
+        keywords: ["messages", "메시지", "1:1", "상담", "채팅", "chat", "대화", "문의"],
         type: "애플리케이션",
         icon: MessagesIcon,
         action: () => onOpenApp("messages", "Messages"),
@@ -186,8 +156,8 @@ export function Spotlight({
       {
         id: "terminal",
         label: "Terminal",
-        subLabel: "시스템 명령어 및 터미널 게시판",
-        keywords: ["terminal", "터미널", "콘솔", "게시판", "cmd", "명령어"],
+        subLabel: "액세스 코드 기반 파일 다운로드 터미널",
+        keywords: ["terminal", "터미널", "콘솔", "다운로드", "파일", "코드", "download", "cmd"],
         type: "애플리케이션",
         icon: TerminalIcon,
         action: () => onOpenApp("terminal", "Terminal"),
@@ -195,29 +165,11 @@ export function Spotlight({
       {
         id: "settings",
         label: "Settings",
-        subLabel: "시스템 환경설정 및 관리",
-        keywords: ["settings", "설정", "환경설정", "시스템설정", "config", "옵션"],
+        subLabel: "자주 묻는 질문 (FAQ) 및 화면 · 사운드 설정",
+        keywords: ["settings", "설정", "환경설정", "시스템설정", "faq", "자주묻는질문", "화면"],
         type: "애플리케이션",
         icon: SettingsIcon,
         action: () => onOpenApp("settings", "Settings"),
-      },
-      {
-        id: "login",
-        label: "로그인",
-        subLabel: "FINDCATEGORY 계정 로그인",
-        keywords: ["로그인", "login", "계정", "회원", "인증", "sign in"],
-        type: "계정 / 환경설정",
-        icon: UserIconWrapper,
-        action: () => onOpenApp("settings", "Settings", { settingsCategory: "로그인" }),
-      },
-      {
-        id: "register",
-        label: "회원가입",
-        subLabel: "FINDCATEGORY 신규 회원 가입",
-        keywords: ["회원가입", "가입", "register", "sign up", "계정생성"],
-        type: "계정 / 환경설정",
-        icon: UserPlusIconWrapper,
-        action: () => onOpenApp("settings", "Settings", { settingsCategory: "회원가입" }),
       },
       {
         id: "launchpad",
@@ -347,11 +299,10 @@ export function Spotlight({
                     itemRefs.current[index] = el
                   }}
                   type="button"
-                  className={`w-full flex items-center gap-3.5 px-4 py-2.5 transition-colors cursor-pointer select-none text-left ${
-                    isSelected
+                  className={`w-full flex items-center gap-3.5 px-4 py-2.5 transition-colors cursor-pointer select-none text-left ${isSelected
                       ? "bg-blue-500 text-white"
                       : "hover:bg-black/5 dark:hover:bg-white/10 text-slate-900 dark:text-zinc-100"
-                  }`}
+                    }`}
                   onMouseEnter={() => setSelectedIndex(index)}
                   onClick={() => {
                     result.action()
@@ -365,18 +316,16 @@ export function Spotlight({
                     <div className="font-medium text-sm truncate">{result.label}</div>
                     {result.subLabel && (
                       <div
-                        className={`text-xs truncate ${
-                          isSelected ? "text-white/80" : "text-slate-500 dark:text-zinc-400"
-                        }`}
+                        className={`text-xs truncate ${isSelected ? "text-white/80" : "text-slate-500 dark:text-zinc-400"
+                          }`}
                       >
                         {result.subLabel}
                       </div>
                     )}
                   </div>
                   <div
-                    className={`text-[11px] shrink-0 font-normal ${
-                      isSelected ? "text-white/70" : "text-slate-400 dark:text-zinc-500"
-                    }`}
+                    className={`text-[11px] shrink-0 font-normal ${isSelected ? "text-white/70" : "text-slate-400 dark:text-zinc-500"
+                      }`}
                   >
                     {result.type}
                   </div>

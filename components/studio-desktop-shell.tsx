@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { MacOSDesktop } from "@/components/macos-desktop"
 import { BootScreen } from "@/components/boot-screen"
 
@@ -10,41 +10,43 @@ export function StudioDesktopShell() {
   const [isBooting, setIsBooting] = useState(true)
   const [bootCycle, setBootCycle] = useState(0)
 
+  const finishBoot = useCallback(() => {
+    setIsBooting(false)
+    try {
+      sessionStorage.setItem(BOOT_SESSION_KEY, "true")
+    } catch {}
+  }, [])
+
   useEffect(() => {
     if (typeof window === "undefined") return
 
-    // Deep-link 진입(?folder=... / ?project=...) 또는 세션 내 재방문 시 대기 없이 즉시 데스크톱 노출
+    // Deep-link 진입(?folder=... / ?project=... / ?app=messages / ?thread=...) 또는 세션 내 재방문 시 즉시 데스크톱 노출
     if (bootCycle === 0) {
       const params = new URLSearchParams(window.location.search)
-      const hasDeepLink = Boolean(params.get("folder") || params.get("project"))
+      const hasDeepLink = Boolean(
+        params.get("folder") ||
+          params.get("project") ||
+          params.get("app") ||
+          params.get("thread"),
+      )
       let alreadyBooted = false
       try {
         alreadyBooted = sessionStorage.getItem(BOOT_SESSION_KEY) === "true"
       } catch {}
 
       if (hasDeepLink || alreadyBooted) {
-        setIsBooting(false)
+        finishBoot()
         return
       }
     }
 
     setIsBooting(true)
     const timer = setTimeout(() => {
-      setIsBooting(false)
-      try {
-        sessionStorage.setItem(BOOT_SESSION_KEY, "true")
-      } catch {}
-    }, 1800)
+      finishBoot()
+    }, 1500)
 
     return () => clearTimeout(timer)
-  }, [bootCycle])
-
-  const handleSkipBoot = () => {
-    setIsBooting(false)
-    try {
-      sessionStorage.setItem(BOOT_SESSION_KEY, "true")
-    } catch {}
-  }
+  }, [bootCycle, finishBoot])
 
   const handleRestart = () => {
     setIsBooting(true)
@@ -52,7 +54,7 @@ export function StudioDesktopShell() {
   }
 
   if (isBooting) {
-    return <BootScreen onSkip={handleSkipBoot} />
+    return <BootScreen onSkip={finishBoot} onComplete={finishBoot} />
   }
 
   return <MacOSDesktop key={bootCycle} onRestart={handleRestart} />

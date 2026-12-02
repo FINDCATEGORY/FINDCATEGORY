@@ -12,12 +12,24 @@ import {
 interface MenuBarProps {
   currentTime: Date
   activeApp: string
+  isAdmin?: boolean
   onSpotlightClick: () => void
   onNotificationClick: () => void
   onAboutThisMac?: () => void
+  onAdminLoginClick?: () => void
+  onAdminLogout?: () => void
   onRestart?: () => void
   onControlCenterClick?: () => void
-  onOpenApp?: (app: AppType, title: string, options?: { settingsCategory?: string; finderFolderId?: string }) => void
+  onOpenApp?: (
+    app: AppType,
+    title: string,
+    options?: {
+      settingsCategory?: string
+      finderFolderId?: string
+      initialUrl?: string
+      tabTitle?: string
+    }
+  ) => void
   onLaunchpadClick?: () => void
 }
 
@@ -53,9 +65,12 @@ function MenuDropdown({ items, onClose }: MenuDropdownProps) {
 export function MenuBar({
   currentTime,
   activeApp,
+  isAdmin = false,
   onSpotlightClick,
   onNotificationClick,
   onAboutThisMac,
+  onAdminLoginClick,
+  onAdminLogout,
   onRestart,
   onControlCenterClick,
   onOpenApp,
@@ -96,16 +111,27 @@ export function MenuBar({
   const appleMenuItems = [
     { label: "About FINDCATEGORY", action: onAboutThisMac },
     { divider: true },
+    isAdmin
+      ? { label: "관리자 로그아웃", shortcut: "ON", action: onAdminLogout }
+      : { label: "관리자 로그인", action: onAdminLoginClick },
+    { divider: true },
     { label: "Restart", action: onRestart },
   ]
 
   const appMenuItems = [
-    { label: "포트폴리오", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "portfolio" }) },
-    { label: "요금 · 예상견적", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "pricing" }) },
-    { label: "제작 문의", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "contact" }) },
+    {
+      label: "포트폴리오",
+      action: () =>
+        onOpenApp?.("safari", "Safari", {
+          initialUrl: "https://findcategory.com/portfolio",
+          tabTitle: "포트폴리오",
+        }),
+    },
+    { label: "제작 문의", action: () => onOpenApp?.("finder", "Finder · 제작 문의") },
+    { label: "1:1 상담", action: () => onOpenApp?.("messages", "Messages") },
     { divider: true },
-    { label: "로그인", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "로그인" }) },
-    { label: "설정", action: () => onOpenApp?.("settings", "Settings") },
+    { label: "자주 묻는 질문", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "자주 묻는 질문" }) },
+    { label: "화면 · 사운드 설정", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "화면 · 사운드" }) },
   ]
 
   const menus = [
@@ -114,16 +140,16 @@ export function MenuBar({
       label: <CustomLogoIcon />,
       items: appleMenuItems,
     },
-    { id: "app", label: <span className="font-bold tracking-tight text-[15px] md:text-sm">FINDCATEGORY</span>, items: appMenuItems },
+    { id: "app", label: <span className="font-bold tracking-tight text-[14px] md:text-[13px]">FINDCATEGORY</span>, items: appMenuItems },
   ]
 
   const quickAppMenus = [
     { id: "launchpad", label: "Launchpad", tooltip: "모아보기", action: () => onLaunchpadClick?.() },
-    { id: "finder", label: "Finder", tooltip: "제작문의", action: () => onOpenApp?.("finder", "Finder", { finderFolderId: "portfolio" }) },
-    { id: "safari", label: "Safari", tooltip: "게시판", action: () => onOpenApp?.("safari", "Safari") },
-    { id: "messages", label: "Messages", tooltip: "채팅", action: () => onOpenApp?.("messages", "Messages") },
+    { id: "finder", label: "Finder", tooltip: "제작문의", action: () => onOpenApp?.("finder", "Finder · 제작 문의") },
+    { id: "safari", label: "Safari", tooltip: "포트폴리오", action: () => onOpenApp?.("safari", "Safari") },
+    { id: "messages", label: "Messages", tooltip: "1:1 상담", action: () => onOpenApp?.("messages", "Messages") },
     { id: "notes", label: "Notes", tooltip: "소식", action: () => onOpenApp?.("notes", "Notes") },
-    { id: "terminal", label: "Terminal", tooltip: "터미널", action: () => onOpenApp?.("terminal", "Terminal") },
+    { id: "terminal", label: "Terminal", tooltip: "파일 다운로드", action: () => onOpenApp?.("terminal", "Terminal") },
   ]
 
   return (
@@ -151,7 +177,7 @@ export function MenuBar({
             <div key={item.id} className="relative group flex items-center">
               <button
                 type="button"
-                className="px-2 py-0.5 rounded transition-colors font-medium hover:bg-white/30 cursor-pointer"
+                className="px-2 py-0.5 rounded transition-colors text-[13px] font-medium hover:bg-white/30 cursor-pointer"
                 onClick={() => {
                   setActiveMenu(null)
                   item.action()
@@ -192,7 +218,7 @@ export function MenuBar({
             <span className="absolute top-1.5 right-1.5 md:top-1 md:right-1 w-2 h-2 md:w-1.5 md:h-1.5 bg-blue-500 rounded-full ring-1 ring-white" />
           )}
         </button>
-        <span className="font-bold tracking-tight text-[15px] md:text-sm whitespace-nowrap">
+        <span className="font-bold tracking-tight text-[14px] md:text-[13px] whitespace-nowrap">
           <span className="hidden sm:inline">{formatDate(currentTime)} </span>
           <span>{formatTime(currentTime)}</span>
         </span>

@@ -1,15 +1,15 @@
 import type { ProjectCategory } from "@/data/portfolio"
+import type { InquiryProjectType } from "@/lib/validations/inquiry"
 
 export type StudioSectionId =
   | "portfolio"
   | "services"
   | "process"
   | "pricing"
-  | "faq"
   | "contact"
 
 export interface InquiryPrefillDraft {
-  projectType?: "landing" | "brand" | "saas" | "commerce" | "renewal" | "other"
+  projectType?: InquiryProjectType
   budgetRange?: "under-300" | "300-700" | "700-1500" | "over-1500" | "undecided"
   selectedPlan?: string
   referenceNote?: string

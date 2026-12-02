@@ -14,6 +14,7 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react"
+import { MacOSFolderIcon } from "@/components/app-icons"
 import {
   PORTFOLIO_PROJECTS,
   PROJECT_CATEGORIES,
@@ -30,6 +31,8 @@ interface StudioPortfolioViewProps extends StudioViewCommonProps {
   onSelectProject: (projectId: string | null) => void
   searchQuery: string
   viewMode: "grid" | "list"
+  context?: "finder" | "safari"
+  onOpenInFinder?: (folderId: string) => void
 }
 
 export function StudioPortfolioView({
@@ -39,6 +42,8 @@ export function StudioPortfolioView({
   onSelectProject,
   searchQuery,
   viewMode,
+  context = "finder",
+  onOpenInFinder,
   onStartInquiry,
   onOpenVideo,
   onOpenUrl,
@@ -55,6 +60,138 @@ export function StudioPortfolioView({
       project.techStack.some((t) => t.toLowerCase().includes(normalizedQuery))
     return matchesCategory && matchesQuery
   })
+
+  const openProjectInSafari = (project: PortfolioProject) => {
+    onOpenUrl?.(`https://findcategory.com/portfolio/${project.slug}`, project.title)
+  }
+
+  // ───────────────── FINDER COMPACT FILE VIEW (클릭 시 Safari 포트폴리오 이동) ─────────────────
+  if (context === "finder") {
+    return (
+      <div className="p-4 md:p-5 space-y-4">
+        {filtered.length === 0 ? (
+          <div className="py-16 flex flex-col items-center justify-center text-slate-400 dark:text-zinc-500 gap-2">
+            <Search className="w-8 h-8 stroke-[1.5]" />
+            <p className="text-sm">조건에 맞는 포트폴리오 파일이 없습니다.</p>
+          </div>
+        ) : viewMode === "grid" ? (
+          /* ──── Compact macOS Finder File Icon Grid ──── */
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-1">
+            {filtered.map((project) => {
+              const cat = getCategoryMeta(project.category)
+              const isHighlighted = selectedProjectId === project.id
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => openProjectInSafari(project)}
+                  title={`${project.client} — 클릭하여 Safari 포트폴리오로 이동`}
+                  className={`group flex flex-col items-center text-center rounded-xl px-3 py-3.5 transition-all cursor-pointer border ${
+                    isHighlighted
+                      ? "bg-blue-50/90 dark:bg-blue-950/40 border-blue-400/70"
+                      : "border-transparent hover:bg-slate-100/80 dark:hover:bg-zinc-800/60 hover:border-slate-200/80 dark:hover:border-zinc-700/80"
+                  }`}
+                >
+                  {/* Authentic macOS Folder Icon */}
+                  <div className="relative mb-2 transition-transform duration-150 group-hover:scale-105">
+                    <MacOSFolderIcon className="w-[62px] h-[52px]" />
+                    {/* Category Status Dot */}
+                    <span
+                      className={`absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-zinc-900 ${cat.dotColor}`}
+                    />
+                  </div>
+
+                  {/* Brand Name as Filename */}
+                  <span
+                    className={`text-xs font-medium leading-snug line-clamp-2 max-w-full px-1.5 py-0.5 rounded-md transition-colors ${
+                      isHighlighted
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-800 dark:text-zinc-100 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                    }`}
+                  >
+                    {project.client}
+                  </span>
+
+                  <span className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5 truncate max-w-full">
+                    {cat.label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          /* ──── Compact macOS Finder File List View ──── */
+          <div className="rounded-xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden bg-white dark:bg-zinc-900/60">
+            <div className="grid grid-cols-12 gap-2 px-3 py-1.5 text-[11px] font-semibold text-slate-400 dark:text-zinc-500 border-b border-slate-100 dark:border-zinc-800">
+              <div className="col-span-5">이름</div>
+              <div className="col-span-3">카테고리</div>
+              <div className="col-span-2">기간</div>
+              <div className="col-span-2 text-right">Safari</div>
+            </div>
+            <div className="divide-y divide-slate-100 dark:divide-zinc-800/70">
+              {filtered.map((project) => {
+                const cat = getCategoryMeta(project.category)
+                const isHighlighted = selectedProjectId === project.id
+                return (
+                  <button
+                    key={project.id}
+                    type="button"
+                    onClick={() => openProjectInSafari(project)}
+                    className={`w-full text-left grid grid-cols-12 gap-2 items-center px-3 py-2 text-xs transition-colors cursor-pointer group ${
+                      isHighlighted
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-800 dark:text-zinc-200 hover:bg-slate-100/70 dark:hover:bg-zinc-800/60"
+                    }`}
+                  >
+                    <div className="col-span-5 flex items-center gap-2.5 min-w-0">
+                      <MacOSFolderIcon className="w-6 h-5 shrink-0" />
+                      <span className="font-medium truncate">{project.client}</span>
+                    </div>
+
+                    <div className="col-span-3 flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          isHighlighted ? "bg-white" : cat.dotColor
+                        }`}
+                      />
+                      <span
+                        className={`truncate text-[11px] ${
+                          isHighlighted ? "text-blue-100" : "text-slate-500 dark:text-zinc-400"
+                        }`}
+                      >
+                        {cat.label}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`col-span-2 font-mono text-[11px] ${
+                        isHighlighted ? "text-blue-100" : "text-slate-400 dark:text-zinc-500"
+                      }`}
+                    >
+                      {project.duration}
+                    </div>
+
+                    <div className="col-span-2 flex items-center justify-end gap-1 text-[11px] font-medium">
+                      <span
+                        className={
+                          isHighlighted
+                            ? "text-white"
+                            : "text-blue-600 dark:text-blue-400 group-hover:underline"
+                        }
+                      >
+                        열기
+                      </span>
+                      <ArrowUpRight className="w-3 h-3 shrink-0" />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   const activeProject: PortfolioProject | undefined = selectedProjectId
     ? PORTFOLIO_PROJECTS.find((p) => p.id === selectedProjectId)
@@ -102,13 +239,13 @@ export function StudioPortfolioView({
                 <span>데모 영상</span>
               </button>
             )}
-            {activeProject.liveUrl && onOpenUrl && (
+            {onOpenInFinder && (
               <button
                 type="button"
-                onClick={() => onOpenUrl(activeProject.liveUrl!, activeProject.title)}
+                onClick={() => onOpenInFinder(`project:${activeProject.id}`)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
               >
-                <span>Safari 미리보기</span>
+                <span>Finder에서 열기</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             )}
@@ -116,7 +253,7 @@ export function StudioPortfolioView({
               type="button"
               onClick={() =>
                 onStartInquiry({
-                  projectType: activeProject.category,
+                  projectType: "ai-web",
                   referenceNote: `참고 포트폴리오: ${activeProject.title} (${activeProject.client})`,
                 })
               }
@@ -406,7 +543,7 @@ export function StudioPortfolioView({
                     type="button"
                     onClick={() =>
                       onStartInquiry({
-                        projectType: project.category,
+                        projectType: "ai-web",
                         referenceNote: `참고 포트폴리오: ${project.title}`,
                       })
                     }

@@ -1,12 +1,10 @@
 import { z } from "zod"
 
 export const PROJECT_TYPES = [
-  "brand",
-  "landing",
-  "saas",
-  "commerce",
-  "renewal",
-  "other",
+  "ai-web",
+  "design",
+  "art-drawing",
+  "video",
 ] as const
 
 export const BUDGET_RANGES = [
@@ -29,12 +27,27 @@ export type InquiryBudgetRange = (typeof BUDGET_RANGES)[number]
 export type InquiryTimeline = (typeof TIMELINE_OPTIONS)[number]
 
 export const PROJECT_TYPE_LABELS: Record<InquiryProjectType, string> = {
-  brand: "기업 · 브랜드 웹사이트",
-  landing: "고전환 랜딩페이지",
-  saas: "SaaS · 웹앱 인터페이스",
-  commerce: "이커머스 스토어",
-  renewal: "기존 사이트 리뉴얼",
+  "ai-web": "AI 웹페이지 제작",
+  design: "디자인",
+  "art-drawing": "아트드로잉",
+  video: "영상촬영 및 편집",
+}
+
+const LEGACY_PROJECT_TYPE_LABELS: Record<string, string> = {
+  brand: "AI 웹페이지 제작",
+  landing: "AI 웹페이지 제작",
+  saas: "AI 웹페이지 제작",
+  commerce: "AI 웹페이지 제작",
+  renewal: "디자인",
   other: "기타 문의",
+}
+
+export function getProjectTypeLabel(type: string): string {
+  return (
+    PROJECT_TYPE_LABELS[type as InquiryProjectType] ||
+    LEGACY_PROJECT_TYPE_LABELS[type] ||
+    type
+  )
 }
 
 export const BUDGET_RANGE_LABELS: Record<InquiryBudgetRange, string> = {
@@ -75,8 +88,11 @@ export const inquirySchema = z.object({
     .optional()
     .or(z.literal("")),
   projectType: z.enum(PROJECT_TYPES),
+  serviceCategories: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
+  serviceSubcategories: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
   budgetRange: z.enum(BUDGET_RANGES),
   timeline: z.enum(TIMELINE_OPTIONS).default("flexible"),
+  targetDate: z.string().trim().max(30).optional().or(z.literal("")),
   selectedPlan: z.string().trim().max(200).optional().or(z.literal("")),
   referenceUrl: z
     .string()
@@ -121,8 +137,11 @@ export interface InquiryRecord {
   email: string
   phone?: string
   projectType: InquiryProjectType
+  serviceCategories?: string[]
+  serviceSubcategories?: string[]
   budgetRange: InquiryBudgetRange
   timeline: InquiryTimeline
+  targetDate?: string
   selectedPlan?: string
   referenceUrl?: string
   message: string

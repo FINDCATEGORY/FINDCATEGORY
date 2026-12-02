@@ -1,27 +1,7 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Noto_Sans_KR } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { STUDIO_CONFIG } from "@/data/studio"
 import "./globals.css"
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-sans",
-  display: "swap",
-})
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-})
-
-const notoSansKr = Noto_Sans_KR({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans-kr",
-  display: "swap",
-})
 
 export const metadata: Metadata = {
   metadataBase: new URL(STUDIO_CONFIG.domain),
@@ -89,11 +69,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="ko"
-      className={`${geist.variable} ${geistMono.variable} ${notoSansKr.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <link rel="stylesheet" href="/pretendardvariable.css" />
+      </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
         {children}
         {process.env.NODE_ENV === "production" && <Analytics />}
