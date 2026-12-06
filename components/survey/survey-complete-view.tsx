@@ -22,6 +22,8 @@ export interface SubmittedSurveyReceipt {
   threadId?: string
   serviceCategories: string[]
   serviceSubcategories: string[]
+  buildModeLabel?: string
+  selectedTemplateName?: string
   budgetLabel: string
   timelineLabel: string
   clientName: string
@@ -152,6 +154,16 @@ export function SurveyCompleteView({
                 {cat}
               </span>
             ))}
+            {receipt.buildModeLabel && (
+              <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 font-medium">
+                {receipt.buildModeLabel}
+              </span>
+            )}
+            {receipt.selectedTemplateName && (
+              <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-medium">
+                템플릿: {receipt.selectedTemplateName}
+              </span>
+            )}
             {receipt.serviceSubcategories.map((sub) => (
               <span
                 key={sub}

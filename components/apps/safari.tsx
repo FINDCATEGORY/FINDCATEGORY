@@ -42,6 +42,8 @@ export interface SafariProps {
   onOpenVideo?: (video: { name: string; url: string }) => void
 }
 
+const DEFAULT_SAFARI_URL = "https://v0-modern-agentic.vercel.app/"
+const EVASION_PORTFOLIO_URL = "https://v0-evasion-website.vercel.app/"
 const PORTFOLIO_URL = "https://findcategory.com/portfolio"
 
 function parsePortfolioUrl(url: string): { isPortfolio: boolean; projectId: string | null } {
@@ -78,12 +80,18 @@ export function Safari({
   onOpenFinderInquiry,
   onOpenVideo,
 }: SafariProps) {
-  const defaultUrl = initialUrl || PORTFOLIO_URL
+  const defaultUrl = initialUrl || DEFAULT_SAFARI_URL
   const defaultTitle =
-    initialTab || (parsePortfolioUrl(defaultUrl).isPortfolio ? "포트폴리오" : defaultUrl)
+    initialTab ||
+    (parsePortfolioUrl(defaultUrl).isPortfolio
+      ? "포트폴리오"
+      : defaultUrl === DEFAULT_SAFARI_URL
+        ? "FINDCATEGORY Web"
+        : defaultUrl)
   const [currentUrl, setCurrentUrl] = useState<string>(defaultUrl)
   const [currentTitle, setCurrentTitle] = useState<string>(() => defaultTitle)
   const [urlInput, setUrlInput] = useState<string>(defaultUrl)
+  const [iframeReloadKey, setIframeReloadKey] = useState(0)
   const [historyStack, setHistoryStack] = useState<Array<{ url: string; title: string }>>([
     { url: defaultUrl, title: defaultTitle },
   ])
@@ -183,7 +191,15 @@ export function Safari({
   const handleUrlSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (urlInput.trim()) {
-      navigateTo(urlInput)
+      const normalizedInput =
+        urlInput.trim().startsWith("http://") || urlInput.trim().startsWith("https://")
+          ? urlInput.trim()
+          : `https://${urlInput.trim()}`
+      if (normalizedInput === currentUrl) {
+        setIframeReloadKey((prev) => prev + 1)
+      } else {
+        navigateTo(urlInput)
+      }
     }
   }
 
@@ -225,11 +241,10 @@ export function Safari({
           <button
             type="button"
             onClick={() => {
-              setPortfolioCategory("all")
-              navigateTo(PORTFOLIO_URL, "포트폴리오")
+              navigateTo(DEFAULT_SAFARI_URL, "FINDCATEGORY Web")
             }}
             className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-slate-600 dark:text-zinc-400 transition-colors cursor-pointer"
-            title="포트폴리오 (Home)"
+            title="홈 (FINDCATEGORY Web)"
           >
             <Home className="w-4 h-4" />
           </button>
@@ -303,8 +318,34 @@ export function Safari({
         </div>
       </div>
 
-      {/* ───────────────── 2. FAVORITES BAR (포트폴리오 카테고리 즐겨찾기) ───────────────── */}
+      {/* ───────────────── 2. FAVORITES BAR (즐겨찾기) ───────────────── */}
       <div className="h-9 bg-[#fafafa] dark:bg-zinc-900/60 border-b border-slate-200/80 dark:border-zinc-800 flex items-center px-4 gap-2 overflow-x-auto text-xs">
+        <button
+          type="button"
+          onClick={() => navigateTo(DEFAULT_SAFARI_URL, "Agentic")}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors shrink-0 font-medium cursor-pointer ${
+            currentUrl.replace(/\/+$/, "") === DEFAULT_SAFARI_URL.replace(/\/+$/, "")
+              ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold"
+              : "hover:bg-slate-200/60 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300"
+          }`}
+        >
+          <Globe className="w-3 h-3 shrink-0" />
+          <span>Agentic</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo(EVASION_PORTFOLIO_URL, "EVASION")}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors shrink-0 font-medium cursor-pointer ${
+            currentUrl.replace(/\/+$/, "") === EVASION_PORTFOLIO_URL.replace(/\/+$/, "")
+              ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold"
+              : "hover:bg-slate-200/60 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300"
+          }`}
+        >
+          <Globe className="w-3 h-3 shrink-0" />
+          <span>EVASION</span>
+        </button>
+
         <button
           type="button"
           onClick={() => {
@@ -452,28 +493,28 @@ export function Safari({
           </div>
         ) : (
           /* 외부 웹페이지 인앱 브라우저 뷰어 */
-          <div className="h-full w-full flex flex-col p-4 md:p-6 space-y-3 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between bg-slate-100 dark:bg-zinc-900 px-4 py-2.5 rounded-xl text-xs border border-slate-200/70 dark:border-zinc-800">
-              <div className="flex items-center gap-2 truncate max-w-xl">
+          <div className="h-full w-full flex flex-col animate-in fade-in duration-200">
+            <div className="flex items-center justify-between bg-slate-50/90 dark:bg-zinc-900/90 px-3.5 py-2 text-xs border-b border-slate-200/80 dark:border-zinc-800 shrink-0 gap-2">
+              <div className="flex items-center gap-2 truncate min-w-0">
                 <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span className="font-mono text-slate-700 dark:text-zinc-300 truncate">
+                <span className="font-mono text-[11px] text-slate-600 dark:text-zinc-300 truncate">
                   {currentUrl}
                 </span>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => navigateTo(PORTFOLIO_URL, "포트폴리오")}
-                  className="text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
+                  className="text-[11px] text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
                 >
-                  포트폴리오로 돌아가기
+                  포트폴리오 보기
                 </button>
                 {permissions.safari.allowExternalLinks && (
                   <a
                     href={currentUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-blue-600 hover:underline flex items-center gap-1 font-semibold"
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 text-[11px] font-semibold transition-colors"
                   >
                     <span>새 창으로 열기</span>
                     <ExternalLink className="w-3 h-3" />
@@ -482,8 +523,9 @@ export function Safari({
               </div>
             </div>
 
-            <div className="flex-1 w-full bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-sm relative">
+            <div className="flex-1 w-full bg-white dark:bg-zinc-950 overflow-hidden relative">
               <iframe
+                key={`${currentUrl}-${iframeReloadKey}`}
                 src={currentUrl}
                 title={currentTitle}
                 className="w-full h-full border-0"

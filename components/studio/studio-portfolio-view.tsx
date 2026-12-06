@@ -239,6 +239,16 @@ export function StudioPortfolioView({
                 <span>데모 영상</span>
               </button>
             )}
+            {activeProject.liveUrl && onOpenUrl && (
+              <button
+                type="button"
+                onClick={() => onOpenUrl(activeProject.liveUrl!, activeProject.title)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 transition-colors cursor-pointer"
+              >
+                <span>라이브 사이트 보기</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            )}
             {onOpenInFinder && (
               <button
                 type="button"

@@ -15,6 +15,18 @@ export const BUDGET_RANGES = [
   "undecided",
 ] as const
 
+export const ALL_BUDGET_RANGES = [
+  "under-50",
+  "50-100",
+  "100-300",
+  "over-300",
+  "under-300",
+  "300-700",
+  "700-1500",
+  "over-1500",
+  "undecided",
+] as const
+
 export const TIMELINE_OPTIONS = [
   "within-1m",
   "1-2m",
@@ -22,9 +34,19 @@ export const TIMELINE_OPTIONS = [
   "flexible",
 ] as const
 
+export const ALL_TIMELINE_OPTIONS = [
+  "within-1w",
+  "2-3w",
+  "over-1m",
+  "within-1m",
+  "1-2m",
+  "3m-plus",
+  "flexible",
+] as const
+
 export type InquiryProjectType = (typeof PROJECT_TYPES)[number]
-export type InquiryBudgetRange = (typeof BUDGET_RANGES)[number]
-export type InquiryTimeline = (typeof TIMELINE_OPTIONS)[number]
+export type InquiryBudgetRange = (typeof ALL_BUDGET_RANGES)[number]
+export type InquiryTimeline = (typeof ALL_TIMELINE_OPTIONS)[number]
 
 export const PROJECT_TYPE_LABELS: Record<InquiryProjectType, string> = {
   "ai-web": "AI 웹페이지 제작",
@@ -51,14 +73,21 @@ export function getProjectTypeLabel(type: string): string {
 }
 
 export const BUDGET_RANGE_LABELS: Record<InquiryBudgetRange, string> = {
+  "under-50": "50만 원 미만",
+  "50-100": "50만~100만 원",
+  "100-300": "100만~300만 원",
+  "over-300": "300만 원 이상",
   "under-300": "300만원 미만",
   "300-700": "300만 – 700만원",
   "700-1500": "700만 – 1,500만원",
   "over-1500": "1,500만원 이상",
-  undecided: "상담 후 결정",
+  undecided: "견적 상담 후 결정",
 }
 
 export const TIMELINE_LABELS: Record<InquiryTimeline, string> = {
+  "within-1w": "1주 이내 (빠른 제작)",
+  "2-3w": "2~3주 이내",
+  "over-1m": "1개월 이상",
   "within-1m": "1개월 이내 (빠른 런칭)",
   "1-2m": "1 – 2개월 이내",
   "3m-plus": "3개월 이상 여유 있음",
@@ -90,8 +119,8 @@ export const inquirySchema = z.object({
   projectType: z.enum(PROJECT_TYPES),
   serviceCategories: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
   serviceSubcategories: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
-  budgetRange: z.enum(BUDGET_RANGES),
-  timeline: z.enum(TIMELINE_OPTIONS).default("flexible"),
+  budgetRange: z.enum(ALL_BUDGET_RANGES),
+  timeline: z.enum(ALL_TIMELINE_OPTIONS).default("flexible"),
   targetDate: z.string().trim().max(30).optional().or(z.literal("")),
   selectedPlan: z.string().trim().max(200).optional().or(z.literal("")),
   referenceUrl: z
