@@ -11,7 +11,7 @@ interface StepEntryCategoryProps {
   selectedCategory: SurveyCategoryId | null
   viewMode: "grid" | "list"
   onSelectCategory: (categoryId: SurveyCategoryId) => void
-  onOpenCategory?: (categoryId: SurveyCategoryId) => void
+  onOpenCategory: (categoryId: SurveyCategoryId) => void
 }
 
 export function StepEntryCategory({
@@ -23,7 +23,6 @@ export function StepEntryCategory({
   if (viewMode === "list") {
     return (
       <div className="divide-y divide-slate-200/70 dark:divide-zinc-800/80 rounded-xl border border-slate-200/80 dark:border-zinc-800 overflow-hidden bg-white dark:bg-zinc-900/60">
-        {/* 리스트 헤더 */}
         <div className="grid grid-cols-[1fr_140px_90px] gap-3 px-3.5 py-1.5 bg-slate-50/90 dark:bg-zinc-900 text-[11px] font-medium text-slate-400 dark:text-zinc-500 select-none">
           <span>이름</span>
           <span className="hidden sm:block">주요 항목</span>
@@ -38,7 +37,7 @@ export function StepEntryCategory({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectCategory(category.id)}
-              onDoubleClick={() => onOpenCategory?.(category.id)}
+              onDoubleClick={() => onOpenCategory(category.id)}
               className={`w-full grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_140px_90px] items-center gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer focus:outline-none ${
                 isSelected
                   ? "bg-blue-600 text-white"
@@ -95,11 +94,10 @@ export function StepEntryCategory({
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelectCategory(category.id)}
-            onDoubleClick={() => onOpenCategory?.(category.id)}
-            title={`${category.title} — 클릭하여 선택, 더블클릭하여 바로 시작`}
+            onDoubleClick={() => onOpenCategory(category.id)}
+            title={`${category.title} — 클릭: 선택 / 더블클릭: 새 설문 창 열기`}
             className="group flex flex-col items-center text-center rounded-xl px-2.5 py-3 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
-            {/* macOS 파란색 폴더 아이콘 래퍼 (선택 시 Finder 스타일 하이라이트 박스) */}
             <div
               className={`relative flex items-center justify-center w-[88px] h-[76px] rounded-xl mb-1.5 transition-all duration-150 ${
                 isSelected
@@ -110,7 +108,6 @@ export function StepEntryCategory({
               <MacOSFolderIcon className="!w-[72px] !h-[60px]" />
             </div>
 
-            {/* 폴더 이름 (선택 시 macOS Finder 정통 파란 알약 하이라이트) */}
             <span
               className={`text-[13px] font-medium leading-snug px-2 py-0.5 rounded-md transition-colors max-w-full truncate ${
                 isSelected
@@ -121,7 +118,6 @@ export function StepEntryCategory({
               {category.title}
             </span>
 
-            {/* 보조 키워드 한 줄 */}
             <span className="text-[11px] text-slate-400 dark:text-zinc-500 mt-1 line-clamp-1 max-w-full">
               {category.tags.slice(0, 2).join(" · ")}
             </span>

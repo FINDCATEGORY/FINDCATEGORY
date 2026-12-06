@@ -28,6 +28,8 @@ import { Settings } from "./apps/settings"
 import { Notes } from "./apps/notes"
 import { Terminal } from "./apps/terminal"
 import { QuickTimePlayer } from "./apps/quicktime-player"
+import { StandaloneSurveyRunner } from "./survey/standalone-survey-runner"
+import type { SurveyCategoryId } from "@/data/website-survey"
 import { MacOSFolderIcon, NotesIcon, LaunchpadIcon } from "./app-icons"
 import { ClockWidget } from "./widgets/clock-widget"
 import { CalendarWidget } from "./widgets/calendar-widget"
@@ -41,6 +43,7 @@ export type AppType =
   | "notes"
   | "terminal"
   | "quicktime"
+  | "survey"
 
 export interface WindowState {
   id: string
@@ -62,6 +65,7 @@ export interface WindowState {
   finderInquiryDraft?: InquiryPrefillDraft
   messagesThreadId?: string
   messagesThreadNonce?: number
+  surveyCategory?: SurveyCategoryId
 }
 
 interface ContextMenuState {
@@ -221,12 +225,17 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       finderFolderId?: string
       finderInquiryDraft?: InquiryPrefillDraft
       messagesThreadId?: string
+      surveyCategory?: SurveyCategoryId
     }
   ) => {
     const resolvedTitle = app === "finder" ? "Finder · 제작 문의" : title
     setLaunchpadOpen(false)
     setActiveApp(resolvedTitle)
-    const existingWindow = windows.find((w) => w.app === app && !w.isMinimized)
+    const existingWindow = windows.find((w) =>
+      app === "survey"
+        ? w.app === "survey" && w.surveyCategory === options?.surveyCategory && !w.isMinimized
+        : w.app === app && !w.isMinimized
+    )
 
     if (existingWindow) {
       if (options?.videoUrl && existingWindow.videoUrl !== options.videoUrl) {
@@ -314,7 +323,11 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       return
     }
 
-    const minimizedWindow = windows.find((w) => w.app === app && w.isMinimized)
+    const minimizedWindow = windows.find((w) =>
+      app === "survey"
+        ? w.app === "survey" && w.surveyCategory === options?.surveyCategory && w.isMinimized
+        : w.app === app && w.isMinimized
+    )
     if (minimizedWindow) {
       if (options?.initialUrl) {
         setWindows(
@@ -393,6 +406,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     const isQuickTime = app === "quicktime"
     const isSafari = app === "safari"
     const isFinder = app === "finder"
+    const isSurvey = app === "survey"
 
     const isClient = typeof window !== "undefined"
     const winWidth = isClient ? window.innerWidth : 1200
@@ -407,6 +421,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
 
     const finderWidth = Math.min(800, winWidth - 40)
     const finderHeight = Math.min(580, Math.max(360, usableDesktopHeight - 16))
+    const surveyWidth = Math.min(680, winWidth - 40)
+    const surveyHeight = Math.min(580, Math.max(360, usableDesktopHeight - 16))
+    const existingSurveyCount = windows.filter((w) => w.app === "survey").length
 
     // 모바일 세로에서는 상단바(42px) 아래부터 독 위까지 화면 100% 핏
     // 모바일 가로에서는 화면 너비에 맞게 시원하게 좌우 여백 정돈
@@ -419,6 +436,26 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       ? {
           x: Math.max(16, Math.round((winWidth - finderWidth) / 2)),
           y: topBarHeight + Math.max(8, Math.round((usableDesktopHeight - finderHeight) / 2)),
+        }
+      : isSurvey
+      ? {
+          x: Math.max(
+            16,
+            Math.min(
+              winWidth - surveyWidth - 16,
+              Math.round((winWidth - surveyWidth) / 2) + 28 + existingSurveyCount * 24,
+            ),
+          ),
+          y: Math.max(
+            topBarHeight + 12,
+            Math.min(
+              topBarHeight + usableDesktopHeight - surveyHeight,
+              topBarHeight +
+                Math.round((usableDesktopHeight - surveyHeight) / 2) +
+                24 +
+                existingSurveyCount * 20,
+            ),
+          ),
         }
       : isQuickTime
       ? { x: Math.max(20, Math.min(180, winWidth - 780)), y: 90 }
@@ -436,6 +473,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       ? { width: Math.max(300, winWidth - 16), height: Math.max(240, winHeight - 42 - 92) }
       : isFinder
       ? { width: finderWidth, height: finderHeight }
+      : isSurvey
+      ? { width: surveyWidth, height: surveyHeight }
       : isQuickTime
       ? { width: Math.min(760, winWidth - 40), height: Math.min(500, usableDesktopHeight - 16) }
       : isSafari
@@ -462,6 +501,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       finderInquiryDraft: options?.finderInquiryDraft,
       messagesThreadId: options?.messagesThreadId,
       messagesThreadNonce: options?.messagesThreadId ? Date.now() : undefined,
+      surveyCategory: options?.surveyCategory,
     }
 
     setWindows([...windows, newWindow])
@@ -579,6 +619,19 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       case "finder":
         return (
           <Finder
+            onClose={() => windowObj && closeWindow(windowObj.id)}
+            onOpenChatThread={(threadId) =>
+              openApp("messages", "Messages", { messagesThreadId: threadId })
+            }
+            onOpenSurveyWindow={(category, surveyTitle) =>
+              openApp("survey", surveyTitle, { surveyCategory: category })
+            }
+          />
+        )
+      case "survey":
+        return (
+          <StandaloneSurveyRunner
+            category={windowObj?.surveyCategory || "web"}
             onClose={() => windowObj && closeWindow(windowObj.id)}
             onOpenChatThread={(threadId) =>
               openApp("messages", "Messages", { messagesThreadId: threadId })
