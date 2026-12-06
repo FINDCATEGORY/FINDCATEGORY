@@ -49,7 +49,7 @@ export function AdminLoginModal({ onClose, onSuccess }: AdminLoginModalProps) {
       }
       dispatchAdminAuthChanged(true)
       showNotification({
-        app: "FINDCATEGORY",
+        app: "Findcategory",
         title: "관리자 로그인 완료",
         message: "Messages에서 전체 클라이언트 1:1 상담 인박스를 관리할 수 있습니다.",
         iconType: "findcategory",

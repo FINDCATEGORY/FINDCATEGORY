@@ -16,22 +16,15 @@ export type NotificationTriggerCategory =
   | "settings"
 
 export type NotificationTriggerId =
-  | "welcome"
-  | "auth_required"
-  | "login"
-  | "logout"
-  | "signup"
-  | "folder_created"
-  | "folder_deleted"
-  | "request_created"
-  | "request_deleted"
+  | "inquiry_created"
   | "message_sent"
   | "message_reply"
   | "note_created"
   | "note_deleted"
   | "safari_navigate"
+  | "terminal_download"
+  | "admin_auth"
   | "settings_system"
-  | "admin_broadcast"
 
 export interface NotificationTriggerMeta {
   id: NotificationTriggerId
@@ -65,93 +58,13 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 
 export const NOTIFICATION_TRIGGER_CHART: NotificationTriggerMeta[] = [
   {
-    id: "welcome",
-    category: "system",
-    app: "FIND_CATEGORY",
-    iconType: "findcategory",
-    name: "데스크톱 접속 환영",
-    condition: "홈(macOS 데스크톱)에 처음 진입한 직후 자동으로 팝업됩니다.",
-    exampleTitle: "FINDCATEGORY에 오신 것을 환영합니다",
-    defaultEnabled: true,
-  },
-  {
-    id: "auth_required",
-    category: "system",
-    app: "FIND_CATEGORY",
-    iconType: "settings",
-    name: "비회원 로그인 유도",
-    condition: "비회원이 글쓰기·한 줄 평·채팅·메모 등 회원 전용 기능을 클릭할 때 팝업됩니다.",
-    exampleTitle: "로그인이 필요합니다",
-    defaultEnabled: true,
-  },
-  {
-    id: "login",
-    category: "system",
-    app: "Settings",
-    iconType: "settings",
-    name: "로그인 완료",
-    condition: "Settings에서 회원 또는 관리자 계정으로 로그인에 성공할 때 팝업됩니다.",
-    exampleTitle: "로그인 성공",
-    defaultEnabled: true,
-  },
-  {
-    id: "logout",
-    category: "system",
-    app: "Settings",
-    iconType: "settings",
-    name: "로그아웃",
-    condition: "계정에서 로그아웃할 때 팝업됩니다.",
-    exampleTitle: "로그아웃 완료",
-    defaultEnabled: false,
-  },
-  {
-    id: "signup",
-    category: "system",
-    app: "Settings",
-    iconType: "settings",
-    name: "회원가입 완료",
-    condition: "Settings 회원가입 화면에서 신규 계정 등록을 완료할 때 팝업됩니다.",
-    exampleTitle: "회원가입 완료",
-    defaultEnabled: true,
-  },
-  {
-    id: "folder_created",
+    id: "inquiry_created",
     category: "finder",
     app: "Finder",
     iconType: "finder",
-    name: "새 브랜드 폴더 생성",
-    condition: "Finder 브랜드 영상보기 화면에서 새 브랜드 폴더를 생성할 때 팝업됩니다.",
-    exampleTitle: "새 폴더 생성 완료",
-    defaultEnabled: true,
-  },
-  {
-    id: "folder_deleted",
-    category: "finder",
-    app: "Finder",
-    iconType: "finder",
-    name: "브랜드 폴더 삭제",
-    condition: "관리자가 Finder에서 브랜드 폴더를 삭제할 때 팝업됩니다.",
-    exampleTitle: "브랜드 폴더 삭제 완료",
-    defaultEnabled: true,
-  },
-  {
-    id: "request_created",
-    category: "finder",
-    app: "Finder",
-    iconType: "finder",
-    name: "브랜드 조사 신청 등록",
-    condition: "Finder '브랜드 조사 신청하기'에서 새 신청서를 작성·등록할 때 팝업됩니다.",
-    exampleTitle: "브랜드 조사 신청 완료",
-    defaultEnabled: true,
-  },
-  {
-    id: "request_deleted",
-    category: "finder",
-    app: "Finder",
-    iconType: "finder",
-    name: "브랜드 조사 신청 삭제",
-    condition: "관리자가 Finder의 브랜드 조사 신청 항목을 삭제할 때 팝업됩니다.",
-    exampleTitle: "브랜드 조사 신청 삭제",
+    name: "제작 문의 접수",
+    condition: "Finder 제작 문의 설문 제출이 완료될 때 팝업됩니다.",
+    exampleTitle: "제작 문의가 접수되었습니다",
     defaultEnabled: true,
   },
   {
@@ -159,8 +72,8 @@ export const NOTIFICATION_TRIGGER_CHART: NotificationTriggerMeta[] = [
     category: "messages",
     app: "Messages",
     iconType: "messages",
-    name: "커뮤니티 메시지 전송",
-    condition: "Messages 라운지에서 채팅 메시지를 전송할 때 팝업됩니다.",
+    name: "1:1 상담 메시지 전송",
+    condition: "Messages 1:1 상담방에서 메시지를 전송할 때 팝업됩니다.",
     exampleTitle: "메시지 전송 완료",
     defaultEnabled: true,
   },
@@ -169,9 +82,9 @@ export const NOTIFICATION_TRIGGER_CHART: NotificationTriggerMeta[] = [
     category: "messages",
     app: "Messages",
     iconType: "messages",
-    name: "커뮤니티 답장 수신",
-    condition: "Messages 라운지에서 다른 참여자의 답장이 도착할 때 팝업됩니다.",
-    exampleTitle: "Minji Cho (아카이브 큐레이터)",
+    name: "1:1 상담 상태 및 안내",
+    condition: "Messages 1:1 상담방 입장·종료 또는 답장 안내 시 팝업됩니다.",
+    exampleTitle: "Findcategory 전담 매니저",
     defaultEnabled: true,
   },
   {
@@ -180,7 +93,7 @@ export const NOTIFICATION_TRIGGER_CHART: NotificationTriggerMeta[] = [
     app: "Notes",
     iconType: "notes",
     name: "새 메모 생성",
-    condition: "Notes 앱에서 새로운 메모를 추가할 때 팝업됩니다.",
+    condition: "Notes 앱에서 새로운 소식/메모를 추가할 때 팝업됩니다.",
     exampleTitle: "새로운 메모 생성",
     defaultEnabled: true,
   },
@@ -199,9 +112,29 @@ export const NOTIFICATION_TRIGGER_CHART: NotificationTriggerMeta[] = [
     category: "safari",
     app: "Safari",
     iconType: "safari",
-    name: "외부 웹사이트 이동",
-    condition: "Safari에서 즐겨찾기 또는 주소창으로 외부 사이트로 이동할 때 팝업됩니다.",
+    name: "포트폴리오 외부 이동",
+    condition: "Safari에서 외부 웹사이트로 이동할 때 팝업됩니다.",
     exampleTitle: "웹사이트 이동",
+    defaultEnabled: true,
+  },
+  {
+    id: "terminal_download",
+    category: "system",
+    app: "Terminal",
+    iconType: "system",
+    name: "파일 다운로드 코드 등록",
+    condition: "Terminal에서 관리자가 다운로드 코드를 등록할 때 팝업됩니다.",
+    exampleTitle: "다운로드 코드 등록 완료",
+    defaultEnabled: true,
+  },
+  {
+    id: "admin_auth",
+    category: "system",
+    app: "Findcategory",
+    iconType: "findcategory",
+    name: "관리자 인증",
+    condition: "상단 메뉴바 또는 Messages에서 관리자 로그인/로그아웃 시 팝업됩니다.",
+    exampleTitle: "관리자 로그인 완료",
     defaultEnabled: true,
   },
   {
@@ -209,19 +142,9 @@ export const NOTIFICATION_TRIGGER_CHART: NotificationTriggerMeta[] = [
     category: "settings",
     app: "Settings",
     iconType: "settings",
-    name: "권한 및 회원 정보 변경",
-    condition: "Settings에서 앱 권한 토글 변경, 회원 등급 변경 또는 회원 삭제 시 팝업됩니다.",
-    exampleTitle: "권한 설정 변경",
-    defaultEnabled: true,
-  },
-  {
-    id: "admin_broadcast",
-    category: "settings",
-    app: "FIND_CATEGORY",
-    iconType: "findcategory",
-    name: "관리자 수동 공지 방송",
-    condition: "Notifications 제어판에서 관리자가 '알림 전송 (Broadcast)'를 실행할 때 팝업됩니다.",
-    exampleTitle: "FIND_CATEGORY 공지",
+    name: "시스템 설정 변경",
+    condition: "Settings에서 화면·사운드 설정을 변경할 때 팝업됩니다.",
+    exampleTitle: "설정 변경",
     defaultEnabled: true,
   },
 ]
@@ -272,9 +195,6 @@ export function isNotificationTriggerEnabled(id: NotificationTriggerId | null): 
   return settings[id] !== false
 }
 
-/**
- * Infer trigger category when showNotification is called directly without an explicit triggerId.
- */
 export function inferNotificationTriggerId(payload: {
   app?: string
   title: string
@@ -282,16 +202,9 @@ export function inferNotificationTriggerId(payload: {
   const app = (payload.app || "").toLowerCase()
   const title = payload.title || ""
 
-  if (title.includes("오신 것을 환영")) return "welcome"
-  if (title.includes("로그인이 필요합니다")) return "auth_required"
-  if (title.includes("관리자 권한 필요")) return "settings_system"
-  if (title.includes("로그인 성공") || title.includes("로그인 완료")) return "login"
-  if (title.includes("로그아웃")) return "logout"
-  if (title.includes("회원가입 완료")) return "signup"
-  if (title.includes("브랜드 조사 신청 삭제")) return "request_deleted"
-  if (title.includes("브랜드 조사 신청")) return "request_created"
-  if (title.includes("폴더 삭제")) return "folder_deleted"
-  if (title.includes("새 폴더 생성")) return "folder_created"
+  if (title.includes("제작 문의")) return "inquiry_created"
+  if (title.includes("관리자")) return "admin_auth"
+  if (title.includes("다운로드 코드")) return "terminal_download"
   if (app === "messages" && title.includes("메시지 전송")) return "message_sent"
   if (app === "messages") return "message_reply"
   if (app === "notes" && title.includes("삭제")) return "note_deleted"

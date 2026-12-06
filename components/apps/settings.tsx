@@ -137,7 +137,7 @@ export function Settings({
         </div>
 
         <div className="border-t border-slate-200 dark:border-zinc-800 pt-2.5 px-2 text-[11px] text-slate-400 dark:text-zinc-500">
-          FINDCATEGORY Studio
+          Findcategory Studio
         </div>
       </aside>
 

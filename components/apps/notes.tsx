@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { Plus, Trash2, Search, Lock } from "lucide-react"
 import { showNotification } from "@/components/NotificationBanner"
 import { triggerTemplateNotification } from "@/lib/notification-templates"
-import { useAuth } from "@/lib/auth"
+import { ADMIN_AUTH_CHANGED_EVENT } from "@/components/admin-login-modal"
 
 interface NoteItem {
   id: number
@@ -43,10 +43,32 @@ function saveStoredNotes(items: NoteItem[]): void {
 }
 
 export function Notes() {
-  const { isAdmin } = useAuth()
+  const [isAdmin, setIsAdmin] = useState(false)
   const [notes, setNotes] = useState<NoteItem[]>([])
   const [selectedNote, setSelectedNote] = useState<number>(-1)
   const [searchQuery, setSearchQuery] = useState("")
+
+  useEffect(() => {
+    let active = true
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active) setIsAdmin(Boolean(data?.isAdmin))
+      })
+      .catch(() => {})
+
+    const handleAdminChanged = (e: Event) => {
+      const detail = (e as CustomEvent<{ isAdmin?: boolean }>).detail
+      if (typeof detail?.isAdmin === "boolean") {
+        setIsAdmin(detail.isAdmin)
+      }
+    }
+    window.addEventListener(ADMIN_AUTH_CHANGED_EVENT, handleAdminChanged)
+    return () => {
+      active = false
+      window.removeEventListener(ADMIN_AUTH_CHANGED_EVENT, handleAdminChanged)
+    }
+  }, [])
 
   useEffect(() => {
     const loaded = loadStoredNotes()

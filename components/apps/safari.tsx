@@ -498,7 +498,7 @@ export function Safari({
       <div className="h-6 bg-[#f6f6f8] dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between px-4 text-[11px] text-slate-400 select-none">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          <span>{isPortfolioPage ? "FINDCATEGORY 포트폴리오" : currentUrl}</span>
+          <span>{isPortfolioPage ? "Findcategory 포트폴리오" : currentUrl}</span>
         </div>
         <span>SSL 256-bit Encrypted</span>
       </div>

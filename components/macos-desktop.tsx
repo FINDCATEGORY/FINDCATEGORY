@@ -19,7 +19,6 @@ import {
 } from "./admin-login-modal"
 import { ControlCenter } from "./control-center"
 import { NotificationBanner, showNotification } from "./NotificationBanner"
-import { triggerTemplateNotification } from "@/lib/notification-templates"
 import { useSystemControls } from "@/lib/system-controls"
 import { Finder } from "./apps/finder"
 import { Safari } from "./apps/safari"
@@ -118,7 +117,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     setIsAdmin(false)
     dispatchAdminAuthChanged(false)
     showNotification({
-      app: "FINDCATEGORY",
+      app: "Findcategory",
       title: "관리자 로그아웃",
       message: "관리자 모드가 종료되었습니다.",
       iconType: "findcategory",
@@ -130,18 +129,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     return () => clearInterval(timer)
   }, [])
 
-  // 데스크톱 진입 시 시스템 환영 알림 배너 및 URL 딥링크 처리
+  // 데스크톱 진입 시 URL 딥링크(?folder=..., ?project=..., ?app=...) 자동 오픈
   useEffect(() => {
-    const welcomeTimer = setTimeout(() => {
-      triggerTemplateNotification("welcome", {}, {
-        app: "FIND_CATEGORY",
-        title: "FINDCATEGORY 스튜디오에 오신 것을 환영합니다",
-        message: "하단 Dock의 Finder(제작문의)에서 서비스 의뢰 설문을 시작하고, Safari에서 포트폴리오를 확인해 보세요.",
-        iconType: "findcategory",
-      })
-    }, 1200)
-
-    // URL 딥링크(?folder=..., ?project=..., ?app=...) 자동 오픈
     const params = new URLSearchParams(window.location.search)
     const folderParam = params.get("folder")?.trim().toLowerCase()
     const projectParam = params.get("project")?.trim()
@@ -163,10 +152,6 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       })
     } else if (appParam === "finder" || folderParam === "contact" || folderParam) {
       openApp("finder", "Finder · 제작 문의")
-    }
-
-    return () => {
-      clearTimeout(welcomeTimer)
     }
   }, [])
 

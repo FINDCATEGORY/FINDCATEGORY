@@ -123,8 +123,8 @@ export const MACOS_NOTIFICATION_EVENT = "macos_show_notification"
 /**
  * 전역 어디서든 호출 가능한 macOS 스타일 실시간 알림 트리거 함수
  * 예시:
- * showNotification("신규 한 줄 평 등록", "새로운 브랜드 대표 상품 한 줄 평이 등록되었습니다.")
- * showNotification({ app: "Finder", title: "브랜드 신청 완료", message: "신청서가 접수되었습니다.", iconType: "finder" })
+ * showNotification("제작 문의 접수 완료", "새로운 서비스 의뢰가 접수되었습니다.")
+ * showNotification({ app: "Finder", title: "제작 문의 접수", message: "전용 1:1 상담방이 개설되었습니다.", iconType: "finder" })
  */
 export function showNotification(
   titleOrOptions: string | ShowNotificationOptions,
@@ -138,7 +138,7 @@ export function showNotification(
     payload = {
       title: titleOrOptions,
       message: optionalMessage || "",
-      app: optionalApp || "FIND_CATEGORY",
+      app: optionalApp || "Findcategory",
       iconType: (optionalApp?.toLowerCase() as NotificationAppType) || "findcategory",
     }
   } else {
@@ -158,7 +158,7 @@ export function showNotification(
   const notifId = `notif-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
   const notification: MacOSNotification = {
     id: notifId,
-    app: payload.app || "FIND_CATEGORY",
+    app: payload.app || "Findcategory",
     title: payload.title,
     message: payload.message,
     time: payload.time || "방금 전",

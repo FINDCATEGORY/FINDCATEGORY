@@ -1,8 +1,8 @@
 export interface AppPermissions {
   finder: {
-    allowTextInput: boolean // 텍스트/의견 작성 허용
-    allowDelete: boolean // 게시글/내역 삭제 권한
-    allowFolderCreate: boolean // 신규 브랜드 폴더 생성 허용
+    allowTextInput: boolean // 텍스트/문의 작성 허용
+    allowDelete: boolean // 내역 삭제 권한
+    allowFolderCreate: boolean // 신규 항목 생성 허용
   }
   messages: {
     allowTextInput: boolean // 실시간 채팅 메시지 입력 허용

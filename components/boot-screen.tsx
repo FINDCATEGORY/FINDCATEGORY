@@ -52,7 +52,7 @@ export function BootScreen({ onSkip, onComplete }: BootScreenProps) {
       <div className="animate-fade-in flex items-center justify-center">
         <img
           src="/apple wh.svg"
-          alt="FINDCATEGORY Logo"
+          alt="Findcategory Logo"
           className="w-24 h-24 object-contain"
         />
       </div>

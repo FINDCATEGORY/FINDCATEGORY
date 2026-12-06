@@ -98,7 +98,7 @@ export function Spotlight({
       {
         id: "safari",
         label: "Safari · 포트폴리오",
-        subLabel: "FINDCATEGORY 포트폴리오 및 웹 브라우저",
+        subLabel: "Findcategory 포트폴리오 및 웹 브라우저",
         keywords: ["safari", "사파리", "포트폴리오", "작업물", "레퍼런스", "사례", "인터넷", "웹", "web", "portfolio"],
         type: "애플리케이션",
         icon: SafariIcon,
@@ -348,7 +348,7 @@ export function Spotlight({
             <span>·</span>
             <span>닫기: Esc</span>
           </div>
-          <span className="font-medium text-[10px]">FINDCATEGORY Spotlight</span>
+          <span className="font-medium text-[10px]">Findcategory Spotlight</span>
         </div>
       </div>
     </div>

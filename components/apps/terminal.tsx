@@ -652,7 +652,7 @@ export function Terminal() {
             Last login: {loginTime || "..."} on ttys001
           </div>
           <div className="text-emerald-400 font-semibold leading-relaxed">
-            FINDCATEGORY File Transfer Terminal
+            Findcategory File Transfer Terminal
           </div>
           <div className="text-zinc-400 leading-relaxed pb-2">
             전달받은 액세스 코드를 입력하고 Enter를 누르세요. (도움말:{" "}

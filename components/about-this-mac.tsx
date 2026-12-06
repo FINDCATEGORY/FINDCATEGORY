@@ -33,7 +33,7 @@ export function AboutThisMac({ onClose }: AboutThisMacProps) {
           </div>
 
           <h1 className="text-xl sm:text-2xl font-semibold text-gray-800 dark:text-zinc-50 mb-1">
-            FINDCATEGORY
+            Findcategory
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-zinc-400">
             Custom Website Production Studio

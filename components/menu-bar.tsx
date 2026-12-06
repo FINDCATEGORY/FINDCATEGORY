@@ -109,7 +109,7 @@ export function MenuBar({
   }
 
   const appleMenuItems = [
-    { label: "About FINDCATEGORY", action: onAboutThisMac },
+    { label: "About Findcategory", action: onAboutThisMac },
     { divider: true },
     isAdmin
       ? { label: "관리자 로그아웃", shortcut: "ON", action: onAdminLogout }
@@ -118,62 +118,36 @@ export function MenuBar({
     { label: "Restart", action: onRestart },
   ]
 
-  const appMenuItems = [
-    {
-      label: "포트폴리오",
-      action: () =>
-        onOpenApp?.("safari", "Safari", {
-          initialUrl: "https://findcategory.com/portfolio",
-          tabTitle: "포트폴리오",
-        }),
-    },
-    { label: "제작 문의", action: () => onOpenApp?.("finder", "Finder · 제작 문의") },
-    { label: "1:1 상담", action: () => onOpenApp?.("messages", "Messages") },
-    { divider: true },
-    { label: "자주 묻는 질문", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "자주 묻는 질문" }) },
-    { label: "화면 · 사운드 설정", action: () => onOpenApp?.("settings", "Settings", { settingsCategory: "화면 · 사운드" }) },
-  ]
-
-  const menus = [
-    {
-      id: "apple",
-      label: <CustomLogoIcon />,
-      items: appleMenuItems,
-    },
-    { id: "app", label: <span className="font-bold tracking-tight text-[14px] md:text-[13px]">FINDCATEGORY</span>, items: appMenuItems },
-  ]
-
   const quickAppMenus = [
-    { id: "launchpad", label: "Launchpad", tooltip: "모아보기", action: () => onLaunchpadClick?.() },
-    { id: "finder", label: "Finder", tooltip: "제작문의", action: () => onOpenApp?.("finder", "Finder · 제작 문의") },
-    { id: "safari", label: "Safari", tooltip: "포트폴리오", action: () => onOpenApp?.("safari", "Safari") },
-    { id: "messages", label: "Messages", tooltip: "1:1 상담", action: () => onOpenApp?.("messages", "Messages") },
-    { id: "notes", label: "Notes", tooltip: "소식", action: () => onOpenApp?.("notes", "Notes") },
-    { id: "terminal", label: "Terminal", tooltip: "파일 다운로드", action: () => onOpenApp?.("terminal", "Terminal") },
+    { id: "launchpad", label: "모아보기", tooltip: "Launchpad", action: () => onLaunchpadClick?.() },
+    { id: "finder", label: "제작문의", tooltip: "Finder", action: () => onOpenApp?.("finder", "Finder · 제작 문의") },
+    { id: "safari", label: "포트폴리오", tooltip: "Safari", action: () => onOpenApp?.("safari", "Safari") },
+    { id: "messages", label: "1:1 상담", tooltip: "Messages", action: () => onOpenApp?.("messages", "Messages") },
+    { id: "notes", label: "소식", tooltip: "Notes", action: () => onOpenApp?.("notes", "Notes") },
+    { id: "terminal", label: "파일 다운로드", tooltip: "Terminal", action: () => onOpenApp?.("terminal", "Terminal") },
   ]
 
   return (
     <div className="h-[42px] md:h-7 bg-[var(--macos-menu-bg)] macos-blur border-b border-black/10 dark:border-white/10 flex items-center justify-between px-2.5 md:px-4 relative z-50 text-slate-900 dark:text-zinc-100 select-none">
       <div className="flex items-center gap-0 md:gap-1 shrink-0">
-        {menus.map((menu) => (
-          <div key={menu.id} className="relative shrink-0">
-            <button
-              className={`${
-                menu.id === "apple"
-                  ? "pl-1.5 pr-1 md:px-2"
-                  : "pl-1 pr-2 md:px-2"
-              } py-1 md:py-0.5 rounded-md md:rounded transition-colors font-medium flex items-center shrink-0 ${
-                activeMenu === menu.id ? "bg-blue-500 text-white" : "hover:bg-white/30"
-              }`}
-              onClick={() => setActiveMenu(activeMenu === menu.id ? null : menu.id)}
-            >
-              {menu.label}
-            </button>
-            {activeMenu === menu.id && menu.items.length > 0 && (
-              <MenuDropdown items={menu.items} onClose={() => setActiveMenu(null)} />
-            )}
-          </div>
-        ))}
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            className={`pl-1.5 pr-1 md:px-2 py-1 md:py-0.5 rounded-md md:rounded transition-colors font-medium flex items-center shrink-0 cursor-pointer ${
+              activeMenu === "apple" ? "bg-blue-500 text-white" : "hover:bg-white/30"
+            }`}
+            onClick={() => setActiveMenu(activeMenu === "apple" ? null : "apple")}
+          >
+            <CustomLogoIcon />
+          </button>
+          {activeMenu === "apple" && (
+            <MenuDropdown items={appleMenuItems} onClose={() => setActiveMenu(null)} />
+          )}
+        </div>
+
+        <span className="pl-1 pr-2 md:px-2 py-1 md:py-0.5 font-bold tracking-tight text-[14px] md:text-[13px] shrink-0">
+          Findcategory
+        </span>
 
         {/* 모바일 화면에서는 공간 확보를 위해 상단 바 텍스트 메뉴 숨김 (PC 화면 md 이상에서만 표시) */}
         <div className="hidden md:flex items-center gap-1">
