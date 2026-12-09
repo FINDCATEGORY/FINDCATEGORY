@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og"
 import { STUDIO_CONFIG } from "@/data/studio"
 
-export const alt = `${STUDIO_CONFIG.brandName} — Custom Website Production Studio`
+export const alt = `${STUDIO_CONFIG.brandName} — Custom Brand Production Studio`
 export const size = {
   width: 1200,
   height: 630,

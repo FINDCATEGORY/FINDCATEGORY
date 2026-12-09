@@ -108,7 +108,7 @@ export function Spotlight({
         label: "자주 묻는 질문 (FAQ)",
         subLabel: "Settings - 제작 기간, 결제, 소유권, 유지보수 Q&A",
         keywords: ["faq", "질문", "자주묻는질문", "소유권", "유지보수", "결제", "settings"],
-        type: "웹 제작 스튜디오",
+        type: "브랜드 제작 스튜디오",
         icon: SettingsIcon,
         action: () => onOpenApp("settings", "Settings", { settingsCategory: "자주 묻는 질문" }),
       },

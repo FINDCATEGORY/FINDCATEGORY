@@ -36,10 +36,10 @@ export function AboutThisMac({ onClose }: AboutThisMacProps) {
             Findcategory
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-zinc-400">
-            Custom Website Production Studio
+            Custom Brand Production Studio
           </p>
           <div className="mt-3 px-3 py-1.5 bg-blue-50/80 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-800/60 rounded-lg text-xs text-blue-800 dark:text-blue-300 text-center font-medium">
-            브랜드의 가치를 전환으로 완성하는 맞춤형 웹사이트 제작 스튜디오
+            브랜드의 가치를 전환으로 완성하는 맞춤형 브랜드 제작 스튜디오
           </div>
         </div>
 

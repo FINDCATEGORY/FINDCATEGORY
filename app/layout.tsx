@@ -6,7 +6,7 @@ import "./globals.css"
 export const metadata: Metadata = {
   metadataBase: new URL(STUDIO_CONFIG.domain),
   title: {
-    default: `${STUDIO_CONFIG.brandName} | 맞춤형 웹사이트 제작 스튜디오`,
+    default: `${STUDIO_CONFIG.brandName} | 맞춤형 브랜드 제작 스튜디오`,
     template: `%s | ${STUDIO_CONFIG.brandName}`,
   },
   description: STUDIO_CONFIG.description,
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "웹사이트 제작",
     "홈페이지 제작",
     "맞춤형 웹사이트",
-    "웹 제작 스튜디오",
+    "맞춤형 브랜드 제작 스튜디오",
     "랜딩페이지 제작",
     "기업 홈페이지 리뉴얼",
     "SaaS 웹앱 개발",
@@ -43,12 +43,12 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     url: STUDIO_CONFIG.domain,
     siteName: STUDIO_CONFIG.brandName,
-    title: `${STUDIO_CONFIG.brandName} | 맞춤형 웹사이트 제작 스튜디오`,
+    title: `${STUDIO_CONFIG.brandName} | 맞춤형 브랜드 제작 스튜디오`,
     description: STUDIO_CONFIG.tagline,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${STUDIO_CONFIG.brandName} | 맞춤형 웹사이트 제작 스튜디오`,
+    title: `${STUDIO_CONFIG.brandName} | 맞춤형 브랜드 제작 스튜디오`,
     description: STUDIO_CONFIG.tagline,
   },
   icons: {

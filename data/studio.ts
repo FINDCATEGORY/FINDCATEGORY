@@ -1,8 +1,8 @@
 export const STUDIO_CONFIG = {
   brandName: "Findcategory",
   studioTitle: "Findcategory Web Studio",
-  subtitle: "Custom Website Production Studio",
-  tagline: "브랜드의 가치를 전환으로 완성하는 맞춤형 웹사이트 제작 스튜디오",
+  subtitle: "Custom Brand Production Studio",
+  tagline: "브랜드의 가치를 전환으로 완성하는 맞춤형 브랜드 제작 스튜디오",
   description:
     "기획부터 UI/UX 디자인, 인터랙티브 프론트엔드 개발, SEO 최적화까지 — 비즈니스 목적에 정확히 맞춘 웹사이트를 제작합니다.",
   email: "hello@findcategory.co.kr",
