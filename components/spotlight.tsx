@@ -3,7 +3,6 @@
 import type React from "react"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Search, X, SlidersHorizontal, Volume2 } from "lucide-react"
-import { PORTFOLIO_PROJECTS, getCategoryMeta } from "@/data/portfolio"
 import type { AppType } from "./macos-desktop"
 import {
   FinderIcon,
@@ -98,11 +97,11 @@ export function Spotlight({
       {
         id: "safari",
         label: "Safari · 포트폴리오",
-        subLabel: "Findcategory 포트폴리오 및 웹 브라우저",
-        keywords: ["safari", "사파리", "포트폴리오", "작업물", "레퍼런스", "사례", "인터넷", "웹", "web", "portfolio"],
+        subLabel: "Findcategory 라이브 포트폴리오 브라우저",
+        keywords: ["safari", "사파리", "포트폴리오", "작업물", "레퍼런스", "사례", "인터넷", "웹", "web", "portfolio", "agentic", "evasion"],
         type: "애플리케이션",
         icon: SafariIcon,
-        action: () => onOpenApp("safari", "Safari", { initialUrl: "https://findcategory.com/portfolio" }),
+        action: () => onOpenApp("safari", "Safari"),
       },
       {
         id: "studio-faq",
@@ -113,28 +112,6 @@ export function Spotlight({
         icon: SettingsIcon,
         action: () => onOpenApp("settings", "Settings", { settingsCategory: "자주 묻는 질문" }),
       },
-      ...PORTFOLIO_PROJECTS.map((project) => {
-        const cat = getCategoryMeta(project.category)
-        return {
-          id: `portfolio-${project.id}`,
-          label: project.title,
-          subLabel: `${project.client} · ${cat.label} (${project.duration})`,
-          keywords: [
-            project.client,
-            project.slug,
-            cat.label,
-            ...project.techStack,
-            "포트폴리오",
-            "케이스스터디",
-          ],
-          type: "포트폴리오 사례",
-          icon: SafariIcon,
-          action: () =>
-            onOpenApp("safari", "Safari", {
-              initialUrl: `https://findcategory.com/portfolio/${project.slug}`,
-            }),
-        }
-      }),
       {
         id: "messages",
         label: "Messages",

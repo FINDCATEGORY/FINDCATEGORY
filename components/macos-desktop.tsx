@@ -144,16 +144,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       openApp("messages", "Messages", threadParam ? { messagesThreadId: threadParam } : undefined)
     } else if (folderParam === "faq") {
       openApp("settings", "Settings", { settingsCategory: "자주 묻는 질문" })
-    } else if (projectParam) {
-      openApp("safari", "Safari", {
-        initialUrl: `https://findcategory.com/portfolio/${projectParam}`,
-        tabTitle: "포트폴리오",
-      })
-    } else if (folderParam === "portfolio") {
-      openApp("safari", "Safari", {
-        initialUrl: "https://findcategory.com/portfolio",
-        tabTitle: "포트폴리오",
-      })
+    } else if (projectParam || folderParam === "portfolio") {
+      openApp("safari", "Safari")
     } else if (appParam === "finder" || folderParam === "contact" || folderParam) {
       openApp("finder", "Finder · 제작 문의")
     }
@@ -710,12 +702,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           <DesktopIcon
             icon={MacOSFolderIcon}
             label="포트폴리오"
-            onDoubleClick={() =>
-              openApp("safari", "Safari", {
-                initialUrl: "https://findcategory.com/portfolio",
-                tabTitle: "포트폴리오",
-              })
-            }
+            onDoubleClick={() => openApp("safari", "Safari")}
           />
           <DesktopIcon
             icon={MacOSFolderIcon}

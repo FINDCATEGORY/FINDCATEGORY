@@ -11,11 +11,6 @@ import {
   ExternalLink,
   Home,
   Globe,
-  Search,
-  Grid3x3,
-  List,
-  X,
-  FolderKanban,
 } from "lucide-react"
 import {
   getStoredPermissions,
@@ -23,12 +18,6 @@ import {
   type AppPermissions,
 } from "@/lib/permissions"
 import { showNotification } from "@/components/NotificationBanner"
-import {
-  PORTFOLIO_PROJECTS,
-  PROJECT_CATEGORIES,
-  type ProjectCategory,
-} from "@/data/portfolio"
-import { StudioPortfolioView } from "@/components/studio/studio-portfolio-view"
 import type { InquiryPrefillDraft } from "@/components/studio/types"
 
 export interface SafariProps {
@@ -44,50 +33,30 @@ export interface SafariProps {
 
 const DEFAULT_SAFARI_URL = "https://v0-modern-agentic.vercel.app/"
 const EVASION_PORTFOLIO_URL = "https://v0-evasion-website.vercel.app/"
-const PORTFOLIO_URL = "https://findcategory.com/portfolio"
 
-function parsePortfolioUrl(url: string): { isPortfolio: boolean; projectId: string | null } {
-  const normalized = url.trim().toLowerCase().replace(/\/+$/, "")
-  if (!normalized) {
-    return { isPortfolio: true, projectId: null }
+function resolveSafariUrl(raw?: string): string {
+  const trimmed = (raw || "").trim()
+  if (!trimmed) return DEFAULT_SAFARI_URL
+  const lower = trimmed.toLowerCase()
+  if (
+    lower.startsWith("https://findcategory.com/portfolio") ||
+    lower.startsWith("https://findcategory.co.kr/portfolio") ||
+    lower.startsWith("http://findcategory.com/portfolio") ||
+    lower.startsWith("http://findcategory.co.kr/portfolio")
+  ) {
+    return DEFAULT_SAFARI_URL
   }
-  const prefixes = [
-    "https://findcategory.com/portfolio",
-    "https://findcategory.co.kr/portfolio",
-    "http://findcategory.com/portfolio",
-    "http://findcategory.co.kr/portfolio",
-  ]
-  for (const prefix of prefixes) {
-    if (normalized === prefix) {
-      return { isPortfolio: true, projectId: null }
-    }
-    if (normalized.startsWith(`${prefix}/`)) {
-      const slugOrId = normalized.slice(prefix.length + 1)
-      const matched = PORTFOLIO_PROJECTS.find(
-        (p) => p.slug.toLowerCase() === slugOrId || p.id.toLowerCase() === slugOrId,
-      )
-      return { isPortfolio: true, projectId: matched?.id ?? null }
-    }
-  }
-  return { isPortfolio: false, projectId: null }
+  return trimmed
 }
 
 export function Safari({
   initialUrl,
   initialTab,
   navigationRequestId,
-  onOpenFinderBrand,
-  onOpenFinderInquiry,
-  onOpenVideo,
 }: SafariProps) {
-  const defaultUrl = initialUrl || DEFAULT_SAFARI_URL
+  const defaultUrl = resolveSafariUrl(initialUrl)
   const defaultTitle =
-    initialTab ||
-    (parsePortfolioUrl(defaultUrl).isPortfolio
-      ? "포트폴리오"
-      : defaultUrl === DEFAULT_SAFARI_URL
-        ? "FINDCATEGORY Web"
-        : defaultUrl)
+    initialTab || (defaultUrl === DEFAULT_SAFARI_URL ? "Agentic" : defaultUrl)
   const [currentUrl, setCurrentUrl] = useState<string>(defaultUrl)
   const [currentTitle, setCurrentTitle] = useState<string>(() => defaultTitle)
   const [urlInput, setUrlInput] = useState<string>(defaultUrl)
@@ -96,11 +65,6 @@ export function Safari({
     { url: defaultUrl, title: defaultTitle },
   ])
   const [historyIndex, setHistoryIndex] = useState(0)
-
-  // Safari 내 포트폴리오 뷰 상태 (Finder 포트폴리오와 동일 컴포넌트 연동)
-  const [portfolioCategory, setPortfolioCategory] = useState<ProjectCategory | "all">("all")
-  const [portfolioSearchQuery, setPortfolioSearchQuery] = useState("")
-  const [portfolioViewMode, setPortfolioViewMode] = useState<"grid" | "list">("grid")
 
   // Privacy & Security 권한 실시간 감지
   const [permissions, setPermissions] = useState<AppPermissions>(() => getStoredPermissions())
@@ -117,21 +81,21 @@ export function Safari({
     }
   }, [])
 
-  // 외부에서 initialUrl이 새로 주입되었을 때 URL 전환 (Finder 포트폴리오 연동 포함)
+  // 외부에서 initialUrl이 새로 주입되었을 때 URL 전환
   useEffect(() => {
     if (!initialUrl) return
-    const resolvedTitle =
-      initialTab || (parsePortfolioUrl(initialUrl).isPortfolio ? "포트폴리오" : "Web Page")
-    setCurrentUrl(initialUrl)
+    const nextUrl = resolveSafariUrl(initialUrl)
+    const resolvedTitle = initialTab || (nextUrl === DEFAULT_SAFARI_URL ? "Agentic" : "Web Page")
+    setCurrentUrl(nextUrl)
     setCurrentTitle(resolvedTitle)
-    setUrlInput(initialUrl)
+    setUrlInput(nextUrl)
     setHistoryStack((prev) => {
       const last = prev[prev.length - 1]
-      if (last && last.url === initialUrl) {
+      if (last && last.url === nextUrl) {
         setHistoryIndex(prev.length - 1)
         return prev
       }
-      const next = [...prev, { url: initialUrl, title: resolvedTitle }]
+      const next = [...prev, { url: nextUrl, title: resolvedTitle }]
       setHistoryIndex(next.length - 1)
       return next
     })
@@ -143,11 +107,9 @@ export function Safari({
     if (!finalUrl.startsWith("http://") && !finalUrl.startsWith("https://")) {
       finalUrl = `https://${finalUrl}`
     }
+    finalUrl = resolveSafariUrl(finalUrl)
 
-    const portfolioInfo = parsePortfolioUrl(finalUrl)
-    const resolvedTitle =
-      destinationTitle ||
-      (portfolioInfo.isPortfolio ? "포트폴리오" : finalUrl.replace(/^https?:\/\//, ""))
+    const resolvedTitle = destinationTitle || finalUrl.replace(/^https?:\/\//, "")
 
     const nextHistory = historyStack.slice(0, historyIndex + 1)
     nextHistory.push({ url: finalUrl, title: resolvedTitle })
@@ -157,15 +119,6 @@ export function Safari({
     setCurrentUrl(finalUrl)
     setCurrentTitle(resolvedTitle)
     setUrlInput(finalUrl)
-
-    if (!portfolioInfo.isPortfolio) {
-      showNotification({
-        app: "Safari",
-        title: "웹사이트 이동",
-        message: `${destinationTitle || finalUrl} 사이트로 연결 중입니다.`,
-        iconType: "safari",
-      })
-    }
   }
 
   const goBack = () => {
@@ -203,23 +156,6 @@ export function Safari({
     }
   }
 
-  const portfolioRoute = parsePortfolioUrl(currentUrl)
-  const isPortfolioPage = portfolioRoute.isPortfolio
-  const activePortfolioProjectId = portfolioRoute.projectId
-
-  const handleSelectPortfolioProject = (projectId: string | null) => {
-    if (!projectId) {
-      navigateTo(PORTFOLIO_URL, "포트폴리오")
-      return
-    }
-    const target = PORTFOLIO_PROJECTS.find((p) => p.id === projectId)
-    if (target) {
-      navigateTo(`${PORTFOLIO_URL}/${target.slug}`, target.title)
-    } else {
-      navigateTo(PORTFOLIO_URL, "포트폴리오")
-    }
-  }
-
   const handleShareUrl = async () => {
     try {
       await navigator.clipboard.writeText(currentUrl)
@@ -234,17 +170,17 @@ export function Safari({
 
   return (
     <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-950 font-sans select-none overflow-hidden text-slate-800 dark:text-zinc-100">
-      {/* ───────────────── 1. TOOLBAR & SMART SEARCH BAR ───────────────── */}
-      <div className="h-12 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-slate-200 dark:border-zinc-800 flex items-center px-3 gap-2">
-        {/* 네비게이션 버튼 (홈, 뒤로가기, 앞으로가기) */}
+      {/* ───────────────── 1. TOP TOOLBAR (macOS Safari) ───────────────── */}
+      <div className="h-12 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-zinc-800 flex items-center justify-between px-3 gap-2 shrink-0 z-20">
+        {/* 뒤로 / 앞으로 / 홈 버튼 */}
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => {
-              navigateTo(DEFAULT_SAFARI_URL, "FINDCATEGORY Web")
+              navigateTo(DEFAULT_SAFARI_URL, "Agentic")
             }}
             className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-slate-600 dark:text-zinc-400 transition-colors cursor-pointer"
-            title="홈 (FINDCATEGORY Web)"
+            title="홈 (Agentic)"
           >
             <Home className="w-4 h-4" />
           </button>
@@ -345,202 +281,50 @@ export function Safari({
           <Globe className="w-3 h-3 shrink-0" />
           <span>EVASION</span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setPortfolioCategory("all")
-            navigateTo(PORTFOLIO_URL, "포트폴리오")
-          }}
-          className={`px-2.5 py-1 rounded-md transition-colors shrink-0 font-medium cursor-pointer ${
-            isPortfolioPage && !activePortfolioProjectId && portfolioCategory === "all"
-              ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold"
-              : "hover:bg-slate-200/60 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300"
-          }`}
-        >
-          전체 포트폴리오
-        </button>
-
-        {PROJECT_CATEGORIES.map((cat) => {
-          const active =
-            isPortfolioPage && !activePortfolioProjectId && portfolioCategory === cat.id
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setPortfolioCategory(cat.id)
-                navigateTo(PORTFOLIO_URL, `포트폴리오 · ${cat.label}`)
-              }}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors shrink-0 font-medium cursor-pointer ${
-                active
-                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-semibold"
-                  : "hover:bg-slate-200/60 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300"
-              }`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${cat.dotColor}`} />
-              <span>{cat.label}</span>
-            </button>
-          )
-        })}
       </div>
 
       {/* ───────────────── 3. MAIN CONTENT AREA ───────────────── */}
       <div className="flex-1 overflow-auto bg-white dark:bg-zinc-950">
-        {isPortfolioPage ? (
-          /* ───────────────── Finder 연동 포트폴리오 화면 ───────────────── */
-          <div className="max-w-5xl mx-auto animate-in fade-in duration-200 select-text">
-            {!activePortfolioProjectId && (
-              <div className="px-4 md:px-6 pt-5 pb-1 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-zinc-800/80">
-                <div className="flex items-center gap-2">
-                  <FolderKanban className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <h1 className="text-lg md:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                    포트폴리오
-                  </h1>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
-                    {PORTFOLIO_PROJECTS.length}
-                  </span>
-                </div>
+        <div className="h-full w-full flex flex-col animate-in fade-in duration-200">
+          <div className="flex items-center justify-between bg-slate-50/90 dark:bg-zinc-900/90 px-3.5 py-2 text-xs border-b border-slate-200/80 dark:border-zinc-800 shrink-0 gap-2">
+            <div className="flex items-center gap-2 truncate min-w-0">
+              <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span className="font-mono text-[11px] text-slate-600 dark:text-zinc-300 truncate">
+                {currentUrl}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              {permissions.safari.allowExternalLinks && (
+                <a
+                  href={currentUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                >
+                  <span>새 창으로 열기</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          </div>
 
-                <div className="flex flex-wrap items-center gap-2 pb-3 sm:pb-2">
-                  <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 rounded-lg px-2.5 py-1 text-xs">
-                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <input
-                      type="text"
-                      value={portfolioSearchQuery}
-                      onChange={(e) => setPortfolioSearchQuery(e.target.value)}
-                      placeholder="포트폴리오 검색..."
-                      className="bg-transparent outline-none w-28 sm:w-40 text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 text-xs"
-                    />
-                    {portfolioSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setPortfolioSearchQuery("")}
-                        className="cursor-pointer"
-                      >
-                        <X className="w-3 h-3 text-slate-400 hover:text-slate-600" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center bg-slate-100 dark:bg-zinc-800 rounded-lg p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setPortfolioViewMode("grid")}
-                      className={`p-1 rounded-md transition-colors cursor-pointer ${
-                        portfolioViewMode === "grid"
-                          ? "bg-white dark:bg-zinc-700 shadow-xs text-slate-800 dark:text-zinc-100"
-                          : "text-slate-500"
-                      }`}
-                      title="그리드 보기"
-                    >
-                      <Grid3x3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPortfolioViewMode("list")}
-                      className={`p-1 rounded-md transition-colors cursor-pointer ${
-                        portfolioViewMode === "list"
-                          ? "bg-white dark:bg-zinc-700 shadow-xs text-slate-800 dark:text-zinc-100"
-                          : "text-slate-500"
-                      }`}
-                      title="리스트 보기"
-                    >
-                      <List className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {onOpenFinderBrand && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenFinderBrand("portfolio", "포트폴리오")}
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
-                    >
-                      Finder에서 열기
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <StudioPortfolioView
-              context="safari"
-              selectedCategory={portfolioCategory}
-              onSelectCategory={setPortfolioCategory}
-              selectedProjectId={activePortfolioProjectId}
-              onSelectProject={handleSelectPortfolioProject}
-              searchQuery={portfolioSearchQuery}
-              viewMode={portfolioViewMode}
-              onNavigateSection={(section, options) => {
-                if (section === "portfolio") {
-                  if (options?.category) setPortfolioCategory(options.category)
-                  handleSelectPortfolioProject(options?.projectId ?? null)
-                } else {
-                  onOpenFinderBrand?.(section)
-                }
-              }}
-              onStartInquiry={(draft) => {
-                if (onOpenFinderInquiry) {
-                  onOpenFinderInquiry(draft)
-                } else {
-                  onOpenFinderBrand?.("contact")
-                }
-              }}
-              onOpenInFinder={(folderId) => onOpenFinderBrand?.(folderId)}
-              onOpenVideo={onOpenVideo}
-              onOpenUrl={(url, title) => navigateTo(url, title)}
+          <div className="flex-1 w-full bg-white dark:bg-zinc-950 overflow-hidden relative">
+            <iframe
+              key={`${currentUrl}-${iframeReloadKey}`}
+              src={currentUrl}
+              title={currentTitle}
+              className="w-full h-full border-0"
+              sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
             />
           </div>
-        ) : (
-          /* 외부 웹페이지 인앱 브라우저 뷰어 */
-          <div className="h-full w-full flex flex-col animate-in fade-in duration-200">
-            <div className="flex items-center justify-between bg-slate-50/90 dark:bg-zinc-900/90 px-3.5 py-2 text-xs border-b border-slate-200/80 dark:border-zinc-800 shrink-0 gap-2">
-              <div className="flex items-center gap-2 truncate min-w-0">
-                <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                <span className="font-mono text-[11px] text-slate-600 dark:text-zinc-300 truncate">
-                  {currentUrl}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => navigateTo(PORTFOLIO_URL, "포트폴리오")}
-                  className="text-[11px] text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-                >
-                  포트폴리오 보기
-                </button>
-                {permissions.safari.allowExternalLinks && (
-                  <a
-                    href={currentUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 text-[11px] font-semibold transition-colors"
-                  >
-                    <span>새 창으로 열기</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="flex-1 w-full bg-white dark:bg-zinc-950 overflow-hidden relative">
-              <iframe
-                key={`${currentUrl}-${iframeReloadKey}`}
-                src={currentUrl}
-                title={currentTitle}
-                className="w-full h-full border-0"
-                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
-              />
-            </div>
-          </div>
-        )}
+        </div>
       </div>
 
       {/* ───────────────── 4. STATUS BAR ───────────────── */}
       <div className="h-6 bg-[#f6f6f8] dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between px-4 text-[11px] text-slate-400 select-none">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          <span>{isPortfolioPage ? "Findcategory 포트폴리오" : currentUrl}</span>
+          <span>{currentUrl}</span>
         </div>
         <span>SSL 256-bit Encrypted</span>
       </div>
