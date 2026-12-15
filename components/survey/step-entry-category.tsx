@@ -1,24 +1,30 @@
 "use client"
 
 import { MacOSFolderIcon } from "@/components/app-icons"
-import {
-  SURVEY_ENTRY_CATEGORIES,
-  type SurveyCategoryEntry,
-  type SurveyCategoryId,
-} from "@/data/website-survey"
+
+export interface FinderFolderItem {
+  id: string
+  title: string
+  subtitle: string
+  metaLabel: string
+  kindLabel?: string
+  actionHint?: string
+}
 
 interface StepEntryCategoryProps {
-  selectedCategory: SurveyCategoryId | null
+  items: FinderFolderItem[]
+  selectedId: string | null
   viewMode: "grid" | "list"
-  onSelectCategory: (categoryId: SurveyCategoryId) => void
-  onOpenCategory: (categoryId: SurveyCategoryId) => void
+  onSelectItem: (itemId: string) => void
+  onOpenItem: (itemId: string) => void
 }
 
 export function StepEntryCategory({
-  selectedCategory,
+  items,
+  selectedId,
   viewMode,
-  onSelectCategory,
-  onOpenCategory,
+  onSelectItem,
+  onOpenItem,
 }: StepEntryCategoryProps) {
   if (viewMode === "list") {
     return (
@@ -29,15 +35,15 @@ export function StepEntryCategory({
           <span className="text-right">종류</span>
         </div>
 
-        {SURVEY_ENTRY_CATEGORIES.map((category: SurveyCategoryEntry) => {
-          const isSelected = selectedCategory === category.id
+        {items.map((item) => {
+          const isSelected = selectedId === item.id
           return (
             <button
-              key={category.id}
+              key={item.id}
               type="button"
               aria-pressed={isSelected}
-              onClick={() => onSelectCategory(category.id)}
-              onDoubleClick={() => onOpenCategory(category.id)}
+              onClick={() => onSelectItem(item.id)}
+              onDoubleClick={() => onOpenItem(item.id)}
               className={`w-full grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_140px_90px] items-center gap-3 px-3.5 py-2 text-left transition-colors cursor-pointer focus:outline-none ${
                 isSelected
                   ? "bg-blue-600 text-white"
@@ -48,14 +54,14 @@ export function StepEntryCategory({
                 <MacOSFolderIcon className="!w-7 !h-6 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-[13px] font-medium truncate leading-tight">
-                    {category.title}
+                    {item.title}
                   </div>
                   <div
                     className={`text-[11px] truncate mt-0.5 ${
                       isSelected ? "text-blue-100" : "text-slate-400 dark:text-zinc-500"
                     }`}
                   >
-                    {category.subtitle}
+                    {item.subtitle}
                   </div>
                 </div>
               </div>
@@ -65,7 +71,7 @@ export function StepEntryCategory({
                   isSelected ? "text-blue-100" : "text-slate-500 dark:text-zinc-400"
                 }`}
               >
-                {category.tags.slice(0, 2).join(" · ")}
+                {item.metaLabel}
               </span>
 
               <span
@@ -73,7 +79,7 @@ export function StepEntryCategory({
                   isSelected ? "text-blue-100" : "text-slate-400 dark:text-zinc-500"
                 }`}
               >
-                폴더
+                {item.kindLabel || "폴더"}
               </span>
             </button>
           )
@@ -85,17 +91,19 @@ export function StepEntryCategory({
   /* ─── 정통 macOS Finder 폴더 아이콘 그리드 뷰 ─── */
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-2">
-      {SURVEY_ENTRY_CATEGORIES.map((category: SurveyCategoryEntry) => {
-        const isSelected = selectedCategory === category.id
+      {items.map((item) => {
+        const isSelected = selectedId === item.id
 
         return (
           <button
-            key={category.id}
+            key={item.id}
             type="button"
             aria-pressed={isSelected}
-            onClick={() => onSelectCategory(category.id)}
-            onDoubleClick={() => onOpenCategory(category.id)}
-            title={`${category.title} — 클릭: 선택 / 더블클릭: 새 설문 창 열기`}
+            onClick={() => onSelectItem(item.id)}
+            onDoubleClick={() => onOpenItem(item.id)}
+            title={
+              item.actionHint || `${item.title} — 클릭: 선택 / 더블클릭: 열기`
+            }
             className="group flex flex-col items-center text-center rounded-xl px-2.5 py-3 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <div
@@ -115,11 +123,11 @@ export function StepEntryCategory({
                   : "text-slate-800 dark:text-zinc-100 group-hover:text-slate-950 dark:group-hover:text-white"
               }`}
             >
-              {category.title}
+              {item.title}
             </span>
 
             <span className="text-[11px] text-slate-400 dark:text-zinc-500 mt-1 line-clamp-1 max-w-full">
-              {category.tags.slice(0, 2).join(" · ")}
+              {item.subtitle}
             </span>
           </button>
         )

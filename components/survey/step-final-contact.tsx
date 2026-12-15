@@ -156,7 +156,7 @@ export function StepFinalContact({
               className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-zinc-200"
             >
               <MessageSquareText className="w-3.5 h-3.5 text-slate-400" />
-              <span>추가 전달사항</span>
+              <span>더 하고 싶은 말씀</span>
               <span className="text-[10px] font-normal text-slate-400 dark:text-zinc-500">
                 (선택 사항)
               </span>
@@ -167,7 +167,7 @@ export function StepFinalContact({
               maxLength={1000}
               value={state.additionalNote}
               onChange={(e) => onChangeField("additionalNote", e.target.value)}
-              placeholder="궁금한 점이나 추가로 전달하고 싶은 내용이 있다면 자유롭게 적어주세요."
+              placeholder="궁금한 점이나 더 하고 싶은 말씀이 있다면 편하게 적어주세요."
               className="w-full rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 leading-relaxed outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all resize-none"
             />
           </div>

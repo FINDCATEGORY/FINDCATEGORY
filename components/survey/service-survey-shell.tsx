@@ -4,23 +4,20 @@ import { useState } from "react"
 import {
   ChevronLeft,
   ChevronRight,
-  Film,
   Folder,
-  Globe,
   Grid3x3,
   Layers,
   List,
   MousePointerClick,
-  Palette,
-  PenTool,
+  Sparkles,
 } from "lucide-react"
-import { STUDIO_CONFIG } from "@/data/studio"
+import { SERVICE_PILLARS } from "@/data/studio"
+import { PORTFOLIO_PROJECTS } from "@/data/portfolio"
+import type { SurveyCategoryId } from "@/data/website-survey"
 import {
-  SURVEY_ENTRY_CATEGORIES,
-  getSurveyCategoryEntry,
-  type SurveyCategoryId,
-} from "@/data/website-survey"
-import { StepEntryCategory } from "@/components/survey/step-entry-category"
+  StepEntryCategory,
+  type FinderFolderItem,
+} from "@/components/survey/step-entry-category"
 
 export interface ServiceSurveyShellProps {
   onClose?: () => void
@@ -28,33 +25,33 @@ export interface ServiceSurveyShellProps {
   onOpenSurveyWindow?: (category: SurveyCategoryId, title: string) => void
 }
 
-const SIDEBAR_CATEGORY_ICONS: Record<
-  SurveyCategoryId,
-  { icon: typeof Globe; color: string }
-> = {
-  web: { icon: Globe, color: "text-blue-500" },
-  design: { icon: Palette, color: "text-violet-500" },
-  video: { icon: Film, color: "text-rose-500" },
-  art: { icon: PenTool, color: "text-emerald-500" },
+const SINGLE_INQUIRY_FOLDER: FinderFolderItem = {
+  id: "inquiry-survey",
+  title: "제작 문의",
+  subtitle: "AI 홈페이지 · 브랜딩",
+  metaLabel: "AI 홈페이지 · 브랜딩 · 통합",
+  kindLabel: "폴더",
+  actionHint: "제작 문의 — 클릭: 선택 / 더블클릭: 설문 창 열기",
 }
 
+const INQUIRY_FOLDER_ITEMS: FinderFolderItem[] = [SINGLE_INQUIRY_FOLDER]
+
 export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellProps) {
-  const [selectedCategory, setSelectedCategory] = useState<SurveyCategoryId | null>(null)
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
 
   // 폴더 1클릭: 선택만 하고 설문으로 바로 이동하지 않음
-  const handleSelectCategory = (categoryId: SurveyCategoryId) => {
-    setSelectedCategory(categoryId)
+  const handleSelectItem = (itemId: string) => {
+    setSelectedItemId(itemId)
   }
 
-  // 폴더 더블클릭: 독립된 미니멀 macOS 새 설문 창 열기
-  const handleOpenCategorySurvey = (categoryId: SurveyCategoryId) => {
-    setSelectedCategory(categoryId)
-    const entry = getSurveyCategoryEntry(categoryId)
-    onOpenSurveyWindow?.(categoryId, entry.title)
+  // 폴더 더블클릭: 독립된 미니멀 macOS 새 설문 창 열기 (Step 0 트랙 선택부터 시작)
+  const handleOpenItem = (itemId: string) => {
+    setSelectedItemId(itemId)
+    onOpenSurveyWindow?.("web", SINGLE_INQUIRY_FOLDER.title)
   }
 
-  const selectedEntry = selectedCategory ? getSurveyCategoryEntry(selectedCategory) : null
+  const isSelected = selectedItemId === SINGLE_INQUIRY_FOLDER.id
 
   return (
     <div className="w-full h-full flex flex-col landscape:flex-row md:flex-row bg-slate-50 dark:bg-zinc-950 font-sans select-none overflow-hidden text-slate-800 dark:text-zinc-100">
@@ -68,9 +65,9 @@ export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellPro
             <nav className="flex flex-col space-y-0.5" aria-label="제작 문의 폴더 메뉴">
               <button
                 type="button"
-                onClick={() => setSelectedCategory(null)}
+                onClick={() => setSelectedItemId(null)}
                 className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer w-full ${
-                  !selectedCategory
+                  !isSelected
                     ? "bg-blue-600 text-white shadow-xs font-semibold"
                     : "text-slate-700 dark:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-zinc-800"
                 }`}
@@ -78,60 +75,43 @@ export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellPro
                 <div className="flex items-center gap-2 truncate">
                   <Folder
                     className={`w-4 h-4 shrink-0 ${
-                      !selectedCategory ? "text-white" : "text-blue-500"
+                      !isSelected ? "text-white" : "text-blue-500"
                     }`}
                   />
                   <span className="truncate">전체 의뢰 폴더</span>
                 </div>
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-                    !selectedCategory
+                    !isSelected
                       ? "bg-white/20 text-white"
                       : "bg-slate-200/80 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400"
                   }`}
                 >
-                  {SURVEY_ENTRY_CATEGORIES.length}
+                  {INQUIRY_FOLDER_ITEMS.length}
                 </span>
               </button>
 
-              {SURVEY_ENTRY_CATEGORIES.map((cat) => {
-                const meta = SIDEBAR_CATEGORY_ICONS[cat.id]
-                const Icon = meta.icon
-                const isSelected = selectedCategory === cat.id
-
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleSelectCategory(cat.id)}
-                    onDoubleClick={() => handleOpenCategorySurvey(cat.id)}
-                    title={`${cat.title} — 클릭: 선택 / 더블클릭: 새 설문 창 열기`}
-                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer w-full ${
-                      isSelected
-                        ? "bg-blue-600 text-white shadow-xs font-semibold"
-                        : "text-slate-700 dark:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-zinc-800"
+              <button
+                type="button"
+                onClick={() => handleSelectItem(SINGLE_INQUIRY_FOLDER.id)}
+                onDoubleClick={() => handleOpenItem(SINGLE_INQUIRY_FOLDER.id)}
+                title={SINGLE_INQUIRY_FOLDER.actionHint}
+                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer w-full ${
+                  isSelected
+                    ? "bg-blue-600 text-white shadow-xs font-semibold"
+                    : "text-slate-700 dark:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-zinc-800"
+                }`}
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <Sparkles
+                    className={`w-4 h-4 shrink-0 ${
+                      isSelected ? "text-white" : "text-blue-500"
                     }`}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isSelected ? "text-white" : meta.color
-                        }`}
-                      />
-                      <span className="truncate">{cat.title}</span>
-                    </div>
-                  </button>
-                )
-              })}
+                  />
+                  <span className="truncate">{SINGLE_INQUIRY_FOLDER.title}</span>
+                </div>
+              </button>
             </nav>
-          </div>
-        </div>
-
-        {/* 사이드바 하단 상태 표시 */}
-        <div className="border-t border-slate-200 dark:border-zinc-800 pt-2.5 px-2 mt-4">
-          <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="truncate">{STUDIO_CONFIG.responseSla}</span>
           </div>
         </div>
       </aside>
@@ -140,9 +120,9 @@ export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellPro
       <div className="flex landscape:hidden md:hidden items-center gap-1.5 overflow-x-auto scrollbar-none px-2.5 py-2 border-b border-slate-200 dark:border-zinc-800 bg-slate-100/90 dark:bg-zinc-900/90 shrink-0">
         <button
           type="button"
-          onClick={() => setSelectedCategory(null)}
+          onClick={() => setSelectedItemId(null)}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-            !selectedCategory
+            !isSelected
               ? "bg-blue-600 text-white shadow-xs"
               : "bg-white/80 dark:bg-zinc-800/80 text-slate-700 dark:text-zinc-200"
           }`}
@@ -151,27 +131,19 @@ export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellPro
           <span>전체 폴더</span>
         </button>
 
-        {SURVEY_ENTRY_CATEGORIES.map((cat) => {
-          const meta = SIDEBAR_CATEGORY_ICONS[cat.id]
-          const Icon = meta.icon
-          const isSelected = selectedCategory === cat.id
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => handleSelectCategory(cat.id)}
-              onDoubleClick={() => handleOpenCategorySurvey(cat.id)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                isSelected
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-white/80 dark:bg-zinc-800/80 text-slate-700 dark:text-zinc-200"
-              }`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isSelected ? "text-white" : meta.color}`} />
-              <span>{cat.shortTitle}</span>
-            </button>
-          )
-        })}
+        <button
+          type="button"
+          onClick={() => handleSelectItem(SINGLE_INQUIRY_FOLDER.id)}
+          onDoubleClick={() => handleOpenItem(SINGLE_INQUIRY_FOLDER.id)}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            isSelected
+              ? "bg-blue-600 text-white shadow-xs"
+              : "bg-white/80 dark:bg-zinc-800/80 text-slate-700 dark:text-zinc-200"
+          }`}
+        >
+          <Sparkles className={`w-3.5 h-3.5 ${isSelected ? "text-white" : "text-blue-500"}`} />
+          <span>{SINGLE_INQUIRY_FOLDER.title}</span>
+        </button>
       </div>
 
       {/* ───────────────── RIGHT MAIN VIEW (Finder 폴더 화면) ───────────────── */}
@@ -202,7 +174,7 @@ export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellPro
               <span className="font-medium shrink-0">제작 문의</span>
               <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
               <span className="font-semibold text-slate-800 dark:text-zinc-100 truncate">
-                {selectedEntry ? selectedEntry.title : "의뢰 분야 선택"}
+                {SINGLE_INQUIRY_FOLDER.subtitle}
               </span>
             </div>
           </div>
@@ -238,34 +210,22 @@ export function ServiceSurveyShell({ onOpenSurveyWindow }: ServiceSurveyShellPro
         {/* 우측 폴더 영역 */}
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
           <div className="max-w-2xl mx-auto space-y-4">
-            <div className="space-y-1">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-zinc-50 leading-snug">
-                어떤 작업을 의뢰하시겠어요?
-              </h1>
-              <p className="text-xs sm:text-[13px] text-slate-500 dark:text-zinc-400">
-                원하시는 작업 폴더를{" "}
-                <strong className="text-slate-700 dark:text-zinc-200">더블클릭</strong>하면 새
-                창에서 맞춤 설문이 열립니다.
-              </p>
-            </div>
-
             <StepEntryCategory
-              selectedCategory={selectedCategory}
+              items={INQUIRY_FOLDER_ITEMS}
+              selectedId={selectedItemId}
               viewMode={viewMode}
-              onSelectCategory={handleSelectCategory}
-              onOpenCategory={handleOpenCategorySurvey}
+              onSelectItem={handleSelectItem}
+              onOpenItem={handleOpenItem}
             />
           </div>
         </main>
 
         {/* 순수 macOS Finder 하단 상태바 */}
         <footer className="h-10 px-4 border-t border-slate-200/80 dark:border-zinc-800 bg-slate-50/85 dark:bg-zinc-900/75 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 text-[11px] text-slate-500 dark:text-zinc-400">
-          <div className="flex items-center gap-2 truncate">
+          <div className="flex items-center gap-1.5 shrink-0">
             <Layers className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">
-              {selectedEntry
-                ? `${selectedEntry.title} 선택됨 · 더블클릭하여 설문 창 열기`
-                : `${SURVEY_ENTRY_CATEGORIES.length}개 항목`}
+            <span>
+              {SERVICE_PILLARS.length}개 축 · {PORTFOLIO_PROJECTS.length}개 포트폴리오
             </span>
           </div>
 

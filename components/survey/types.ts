@@ -1,51 +1,35 @@
-import type { BuildModeId, SurveyCategoryId } from "@/data/website-survey"
+import type { SurveyTrackId } from "@/data/website-survey"
 import type { InquiryBudgetRange, InquiryTimeline } from "@/lib/validations/inquiry"
 
 /**
- * 0: 의뢰 분야 선택 ("어떤 작업을 의뢰하시겠어요?")
- * 1~10: 분야별 10단계 맞춤 질문
+ * 1~6: 단일 6단계 제작 문의 설문
+ * 1: 작업 범위 / 2: 브랜드 소개 / 3: 목적·분위기·참고 URL
+ * 4: 같이 필요한 것·준비 상태 / 5: 희망 일정·예산 / 6: 연락처·요청
  */
-export type SurveyStepNumber = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+export type SurveyStepNumber = 1 | 2 | 3 | 4 | 5 | 6
 
 export interface UnifiedSurveyState {
-  // 0단계: 의뢰 분야
-  category: SurveyCategoryId | null
+  // 1단계: 작업 범위
+  track: SurveyTrackId | null
 
-  // 1단계: 제작 방식 (A: 맞춤 신규 제작 / B: 기존 템플릿·리뉴얼)
-  buildMode: BuildModeId | null
-
-  // 2단계-A: 목적 및 유형 (+ 기타 직접 입력)
-  purpose: string
-  purposeOther: string
-
-  // 2단계-B (홈페이지 제작 템플릿 커스텀 경로): 선택한 템플릿 ID
-  selectedTemplateId: string
-
-  // 3단계: 업종 및 비즈니스 소개
+  // 2단계: 브랜드명 & 하는 일
   brandName: string
   businessIntro: string
 
-  // 4단계: 핵심 타겟 고객
-  targetAudience: string
-
-  // 5단계: 필요한 페이지 구성 / 제작 품목 (복수)
-  selectedItems: string[]
-
-  // 6단계: 필수 기능 / 옵션 (복수, 배타적 옵션 지원)
-  selectedFeatures: string[]
-
-  // 7단계: 선호하는 분위기 / 화풍 (복수) + 참고 URL (최대 2개, 선택)
+  // 3단계: 제작 목적 + 원하는 분위기 + 참고 URL (선택)
+  purpose: string
   selectedStyles: string[]
   referenceUrls: string[]
 
-  // 8단계: 보유 자료 현황
+  // 4단계: 같이 필요한 것 (복수) + 준비 상태 (단일)
+  selectedAddons: string[]
   contentReadiness: string
 
-  // 9단계: 희망 일정 및 예상 예산
+  // 5단계: 희망 일정 + 예산
   timeline: InquiryTimeline | ""
   budgetRange: InquiryBudgetRange | ""
 
-  // 10단계: 연락처 및 마무리
+  // 6단계: 연락처 + 더 하고 싶은 말씀 + 동의
   name: string
   phone: string
   email: string
@@ -54,18 +38,13 @@ export interface UnifiedSurveyState {
 }
 
 export const INITIAL_SURVEY_STATE: UnifiedSurveyState = {
-  category: null,
-  buildMode: null,
-  purpose: "",
-  purposeOther: "",
-  selectedTemplateId: "",
+  track: null,
   brandName: "",
   businessIntro: "",
-  targetAudience: "",
-  selectedItems: [],
-  selectedFeatures: [],
+  purpose: "",
   selectedStyles: [],
   referenceUrls: [""],
+  selectedAddons: [],
   contentReadiness: "",
   timeline: "",
   budgetRange: "",

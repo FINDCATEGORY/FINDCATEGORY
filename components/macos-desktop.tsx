@@ -92,6 +92,16 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
   const [adminLoginOpen, setAdminLoginOpen] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [controlCenterOpen, setControlCenterOpen] = useState(false)
+  const [fullscreenSurvey, setFullscreenSurvey] = useState<{
+    category: SurveyCategoryId
+    draft?: InquiryPrefillDraft
+    launchId: number
+  } | null>(null)
+  const [fullscreenSafari, setFullscreenSafari] = useState<{
+    initialUrl?: string
+    initialTab?: string
+    launchId: number
+  } | null>(null)
 
   // 관리자 세션 상태 초기 조회 및 전역 이벤트 동기화
   useEffect(() => {
@@ -158,6 +168,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
         setSpotlightOpen(true)
       }
       if (e.key === "Escape") {
+        if (fullscreenSurvey || fullscreenSafari) {
+          return
+        }
         const hasOverlay =
           spotlightOpen ||
           launchpadOpen ||
@@ -197,6 +210,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       window.removeEventListener("click", handleClick)
     }
   }, [
+    fullscreenSurvey,
+    fullscreenSafari,
     launchpadOpen,
     spotlightOpen,
     contextMenu,
@@ -220,14 +235,55 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       surveyCategory?: SurveyCategoryId
     }
   ) => {
-    const resolvedTitle = app === "finder" ? "Finder · 제작 문의" : title
+    if (app === "finder" || app === "survey") {
+      setLaunchpadOpen(false)
+      setSpotlightOpen(false)
+      setContextMenu(null)
+      setNotificationCenterOpen(false)
+      setControlCenterOpen(false)
+      setFullscreenSafari(null)
+      setActiveApp("제작 문의")
+
+      const draftProjectType = options?.finderInquiryDraft?.projectType
+      const resolvedSurveyCategory: SurveyCategoryId =
+        options?.surveyCategory ||
+        (draftProjectType === "design"
+          ? "design"
+          : draftProjectType === "video"
+            ? "video"
+            : draftProjectType === "art-drawing"
+              ? "art"
+              : "web")
+
+      setFullscreenSurvey({
+        category: resolvedSurveyCategory,
+        draft: options?.finderInquiryDraft,
+        launchId: Date.now(),
+      })
+      return
+    }
+
+    if (app === "safari") {
+      setLaunchpadOpen(false)
+      setSpotlightOpen(false)
+      setContextMenu(null)
+      setNotificationCenterOpen(false)
+      setControlCenterOpen(false)
+      setFullscreenSurvey(null)
+      setActiveApp("포트폴리오")
+
+      setFullscreenSafari({
+        initialUrl: options?.initialUrl,
+        initialTab: options?.tabTitle,
+        launchId: Date.now(),
+      })
+      return
+    }
+
+    const resolvedTitle = title
     setLaunchpadOpen(false)
     setActiveApp(resolvedTitle)
-    const existingWindow = windows.find((w) =>
-      app === "survey"
-        ? w.app === "survey" && w.surveyCategory === options?.surveyCategory && !w.isMinimized
-        : w.app === app && !w.isMinimized
-    )
+    const existingWindow = windows.find((w) => w.app === app && !w.isMinimized)
 
     if (existingWindow) {
       if (options?.videoUrl && existingWindow.videoUrl !== options.videoUrl) {
@@ -315,11 +371,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       return
     }
 
-    const minimizedWindow = windows.find((w) =>
-      app === "survey"
-        ? w.app === "survey" && w.surveyCategory === options?.surveyCategory && w.isMinimized
-        : w.app === app && w.isMinimized
-    )
+    const minimizedWindow = windows.find((w) => w.app === app && w.isMinimized)
     if (minimizedWindow) {
       if (options?.initialUrl) {
         setWindows(
@@ -396,9 +448,6 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     }
 
     const isQuickTime = app === "quicktime"
-    const isSafari = app === "safari"
-    const isFinder = app === "finder"
-    const isSurvey = app === "survey"
 
     const isClient = typeof window !== "undefined"
     const winWidth = isClient ? window.innerWidth : 1200
@@ -411,44 +460,12 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     const dockSafeBottom = isMobile ? 96 : 128
     const usableDesktopHeight = Math.max(360, winHeight - topBarHeight - dockSafeBottom)
 
-    const finderWidth = Math.min(800, winWidth - 40)
-    const finderHeight = Math.min(580, Math.max(360, usableDesktopHeight - 16))
-    const surveyWidth = Math.min(680, winWidth - 40)
-    const surveyHeight = Math.min(580, Math.max(360, usableDesktopHeight - 16))
-    const existingSurveyCount = windows.filter((w) => w.app === "survey").length
-
     // 모바일 세로에서는 상단바(42px) 아래부터 독 위까지 화면 100% 핏
     // 모바일 가로에서는 화면 너비에 맞게 시원하게 좌우 여백 정돈
-    // 데스크톱 Finder는 상단 메뉴바와 하단 독 사이 가용 영역의 중앙에 배치 (독 침범 방지)
     const windowPosition = isMobilePortrait
       ? { x: 0, y: 42 }
       : isMobile && isLandscape
       ? { x: 8, y: 42 }
-      : isFinder
-      ? {
-          x: Math.max(16, Math.round((winWidth - finderWidth) / 2)),
-          y: topBarHeight + Math.max(8, Math.round((usableDesktopHeight - finderHeight) / 2)),
-        }
-      : isSurvey
-      ? {
-          x: Math.max(
-            16,
-            Math.min(
-              winWidth - surveyWidth - 16,
-              Math.round((winWidth - surveyWidth) / 2) + 28 + existingSurveyCount * 24,
-            ),
-          ),
-          y: Math.max(
-            topBarHeight + 12,
-            Math.min(
-              topBarHeight + usableDesktopHeight - surveyHeight,
-              topBarHeight +
-                Math.round((usableDesktopHeight - surveyHeight) / 2) +
-                24 +
-                existingSurveyCount * 20,
-            ),
-          ),
-        }
       : isQuickTime
       ? { x: Math.max(20, Math.min(180, winWidth - 780)), y: 90 }
       : {
@@ -463,14 +480,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       ? { width: winWidth, height: Math.max(320, winHeight - 42 - 96) }
       : isMobile && isLandscape
       ? { width: Math.max(300, winWidth - 16), height: Math.max(240, winHeight - 42 - 92) }
-      : isFinder
-      ? { width: finderWidth, height: finderHeight }
-      : isSurvey
-      ? { width: surveyWidth, height: surveyHeight }
       : isQuickTime
       ? { width: Math.min(760, winWidth - 40), height: Math.min(500, usableDesktopHeight - 16) }
-      : isSafari
-      ? { width: Math.min(940, winWidth - 40), height: Math.min(600, usableDesktopHeight - 16) }
       : { width: Math.min(900, winWidth - 40), height: Math.min(580, usableDesktopHeight - 16) }
 
     const newWindow: WindowState = {
@@ -519,11 +530,19 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
   }
 
   const closeAppWindows = (app: AppType) => {
+    if (app === "finder" || app === "survey") {
+      setFullscreenSurvey(null)
+    }
+    if (app === "safari") {
+      setFullscreenSafari(null)
+    }
     setWindows((prev) => prev.filter((w) => w.app !== app))
   }
 
   const handleRestart = () => {
     setWindows([])
+    setFullscreenSurvey(null)
+    setFullscreenSafari(null)
     setSpotlightOpen(false)
     setContextMenu(null)
     setNotificationCenterOpen(false)
@@ -539,6 +558,22 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
 
   const handleDockAppClick = (app: AppType, title: string) => {
     setLaunchpadOpen(false)
+    if (app === "finder") {
+      if (fullscreenSurvey) {
+        setFullscreenSurvey(null)
+        return
+      }
+      openApp("finder", title)
+      return
+    }
+    if (app === "safari") {
+      if (fullscreenSafari) {
+        setFullscreenSafari(null)
+        return
+      }
+      openApp("safari", title)
+      return
+    }
     const openWindow = windows.find((w) => w.app === app && !w.isMinimized)
     if (openWindow) {
       minimizeWindow(openWindow.id)
@@ -769,8 +804,51 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
         minimizedWindows={windows.filter((w) => w.isMinimized)}
         onUnminimize={unminimizeWindow}
         onLaunchpadClick={() => setLaunchpadOpen(!launchpadOpen)}
-        openApps={windows.map((w) => w.app)}
+        openApps={[
+          ...windows.map((w) => w.app),
+          ...(fullscreenSurvey ? (["finder"] as AppType[]) : []),
+          ...(fullscreenSafari ? (["safari"] as AppType[]) : []),
+        ]}
       />
+
+      {fullscreenSurvey && (
+        <StandaloneSurveyRunner
+          key={fullscreenSurvey.launchId}
+          fullscreen
+          category={fullscreenSurvey.category}
+          initialDraft={fullscreenSurvey.draft}
+          onClose={() => setFullscreenSurvey(null)}
+          onOpenChatThread={(threadId) => {
+            setFullscreenSurvey(null)
+            openApp("messages", "Messages", { messagesThreadId: threadId })
+          }}
+        />
+      )}
+
+      {fullscreenSafari && (
+        <Safari
+          key={fullscreenSafari.launchId}
+          fullscreen
+          initialUrl={fullscreenSafari.initialUrl}
+          initialTab={fullscreenSafari.initialTab}
+          navigationRequestId={fullscreenSafari.launchId}
+          onClose={() => setFullscreenSafari(null)}
+          onOpenSettings={(category) => {
+            setFullscreenSafari(null)
+            openApp("settings", "Settings", { settingsCategory: category })
+          }}
+          onOpenFinderBrand={(folderId) =>
+            openApp("finder", "Finder", { finderFolderId: folderId })
+          }
+          onOpenFinderInquiry={(draft) =>
+            openApp("finder", "Finder", { finderFolderId: "contact", finderInquiryDraft: draft })
+          }
+          onOpenVideo={(video) => {
+            setFullscreenSafari(null)
+            openApp("quicktime", video.name, { videoUrl: video.url })
+          }}
+        />
+      )}
 
       {spotlightOpen && (
         <Spotlight

@@ -27,7 +27,7 @@ export const dockApps = [
   { id: "messages" as AppType, icon: MessagesIcon, label: "Messages", subLabel: "1:1 상담" },
   { id: "notes" as AppType, icon: NotesIcon, label: "Notes", subLabel: "소식" },
   { id: "terminal" as AppType, icon: TerminalIcon, label: "Terminal", subLabel: "파일 다운로드" },
-  { id: "settings" as AppType, icon: SettingsIcon, label: "Settings", subLabel: "FAQ · 설정" },
+  { id: "settings" as AppType, icon: SettingsIcon, label: "Settings", subLabel: "안내 · 설정" },
 ]
 
 export function Dock({
@@ -184,9 +184,8 @@ export function Dock({
                     isHovered ? "opacity-100 -translate-y-1" : "opacity-0 translate-y-0"
                   }`}
                 >
-                  <div className="whitespace-nowrap rounded-md bg-gray-900/85 px-3 py-1 text-xs font-medium text-white shadow-xl backdrop-blur-md border border-white/10 flex items-center gap-1.5">
-                    <span>{app.label}</span>
-                    <span className="text-[11px] font-normal text-white/70">{app.subLabel}</span>
+                  <div className="whitespace-nowrap rounded-md bg-gray-900/85 px-3 py-1 text-xs font-medium text-white shadow-xl backdrop-blur-md border border-white/10">
+                    {app.subLabel}
                   </div>
                   <div className="h-0 w-0 border-x-4 border-t-4 border-x-transparent border-t-gray-900/85" />
                 </div>

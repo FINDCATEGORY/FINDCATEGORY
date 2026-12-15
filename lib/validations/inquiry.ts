@@ -16,6 +16,10 @@ export const BUDGET_RANGES = [
 ] as const
 
 export const ALL_BUDGET_RANGES = [
+  "starter-250",
+  "growth-550",
+  "custom-1000",
+  "branding-only",
   "under-50",
   "50-100",
   "100-300",
@@ -73,6 +77,10 @@ export function getProjectTypeLabel(type: string): string {
 }
 
 export const BUDGET_RANGE_LABELS: Record<InquiryBudgetRange, string> = {
+  "starter-250": "250만 원~",
+  "growth-550": "550만 원~",
+  "custom-1000": "1,000만 원~",
+  "branding-only": "브랜딩 단독",
   "under-50": "50만 원 미만",
   "50-100": "50만~100만 원",
   "100-300": "100만~300만 원",
@@ -81,7 +89,7 @@ export const BUDGET_RANGE_LABELS: Record<InquiryBudgetRange, string> = {
   "300-700": "300만 – 700만원",
   "700-1500": "700만 – 1,500만원",
   "over-1500": "1,500만원 이상",
-  undecided: "견적 상담 후 결정",
+  undecided: "잘 모르겠어요 (상담 후 결정)",
 }
 
 export const TIMELINE_LABELS: Record<InquiryTimeline, string> = {

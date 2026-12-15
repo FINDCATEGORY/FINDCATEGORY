@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og"
 import { STUDIO_CONFIG } from "@/data/studio"
 
-export const alt = `${STUDIO_CONFIG.brandName} — Custom Brand Production Studio`
+export const alt = `${STUDIO_CONFIG.brandName} — AI 홈페이지 제작 & 브랜딩 스튜디오`
 export const size = {
   width: 1200,
   height: 630,
@@ -117,13 +117,13 @@ export default function OpenGraphImage() {
                   lineHeight: 1.4,
                 }}
               >
-                {"Custom Website Design · Next.js Engineering · SEO & Conversion"}
+                {"AI Website Development (Next.js) · Branding (Design · Video · Art Drawing)"}
               </div>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", gap: "14px" }}>
-                {["Portfolio", "Services & Process", "Pricing Estimator", "Contact"].map((pill) => (
+                {["AI Website", "Branding", "EVASION & Agentic", "Contact"].map((pill) => (
                   <div
                     key={pill}
                     style={{
@@ -150,7 +150,7 @@ export default function OpenGraphImage() {
                   color: "#2563eb",
                 }}
               >
-                findcategory.co.kr
+                {STUDIO_CONFIG.website}
               </div>
             </div>
           </div>

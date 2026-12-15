@@ -28,3 +28,6 @@ next-env.d.ts
 
 # local dev chat storage fallback
 /.data/
+
+# macOS
+.DS_Store

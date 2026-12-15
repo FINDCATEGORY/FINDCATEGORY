@@ -213,10 +213,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   html,
   body {
     font-family: var(--font-sans);
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -241,6 +243,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -251,6 +254,7 @@
     opacity: 0;
     transform: scale(0.9);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -271,6 +275,7 @@
     opacity: 0;
     transform: translate3d(18px, 0, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -282,6 +287,7 @@
     opacity: 0;
     transform: translate3d(-18px, 0, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -293,6 +299,7 @@
     opacity: 0;
     transform: translate3d(0, 12px, 0) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -311,10 +318,79 @@
   animation: survey-complete-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Fullscreen Survey App launch transition */
+@keyframes survey-app-curtain {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes survey-app-splash-logo {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes survey-app-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes survey-app-content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-survey-app-curtain {
+  animation: survey-app-curtain 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-survey-app-splash-logo {
+  animation: survey-app-splash-logo 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-survey-app-progress {
+  transform-origin: left center;
+  animation: survey-app-progress 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-survey-app-content-in {
+  animation: survey-app-content-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+
   .animate-survey-forward,
   .animate-survey-backward,
-  .animate-survey-complete {
+  .animate-survey-complete,
+  .animate-survey-app-curtain,
+  .animate-survey-app-splash-logo,
+  .animate-survey-app-progress,
+  .animate-survey-app-content-in {
     animation: none;
   }
 }
