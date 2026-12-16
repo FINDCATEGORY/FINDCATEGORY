@@ -366,14 +366,6 @@ export function Safari({
     () => (currentView.kind === "live" ? findPortfolioByUrl(currentView.url) : undefined),
     [currentView],
   )
-  const activeProjectIndex = useMemo(() => {
-    if (currentView.kind !== "live") return -1
-    return filteredProjects.findIndex(
-      (project) =>
-        project.liveUrl &&
-        normalizeUrl(project.liveUrl) === normalizeUrl(currentView.url),
-    )
-  }, [currentView, filteredProjects])
 
   const navigateHome = () => {
     setPillarFilter("all")
@@ -483,7 +475,7 @@ export function Safari({
     <div
       className={
         fullscreen
-          ? `fixed inset-0 z-[90] w-screen h-[100dvh] flex flex-col bg-white dark:bg-zinc-950 font-sans select-none overflow-hidden text-slate-800 dark:text-zinc-100 transition-all duration-200 ${isClosing
+          ? `fixed inset-0 z-[90] w-full h-[100dvh] flex flex-col bg-white dark:bg-zinc-950 font-sans select-none overflow-hidden text-slate-800 dark:text-zinc-100 transition-all duration-200 ${isClosing
             ? "opacity-0 scale-[0.985] pointer-events-none"
             : "animate-survey-app-curtain"
           }`
@@ -922,62 +914,47 @@ export function Safari({
               </div>
             </div>
 
-            <div className="flex-1 w-full bg-white dark:bg-zinc-950 overflow-hidden relative">
+            <div className="flex-1 w-full min-w-0 bg-white dark:bg-zinc-950 overflow-hidden relative">
               <iframe
                 key={`${currentView.url}-${iframeReloadKey}`}
-                src={currentView.url}
+                src={
+                  activeProject?.proxyOverflowFix
+                    ? `/api/portfolio-preview/${encodeURIComponent(activeProject.slug)}`
+                    : currentView.url
+                }
                 title={currentView.title}
                 className="w-full h-full border-0"
-                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+                sandbox={
+                  activeProject?.proxyOverflowFix
+                    ? "allow-scripts allow-popups allow-forms"
+                    : "allow-same-origin allow-scripts allow-popups allow-forms"
+                }
               />
 
               {filteredProjects.length > 1 && (
                 <>
-                  {/* PC / 태블릿: 좌·우 중앙 플로팅 프로젝트 전환 버튼 */}
+                  {/* 좌·우 중앙 플로팅 프로젝트 전환 버튼 (모바일: 아이콘 원형, PC: 텍스트 포함) */}
                   <button
                     type="button"
                     onClick={() => handleStepProject(-1)}
-                    className="hidden sm:inline-flex group absolute left-5 top-1/2 -translate-y-1/2 z-20 items-center gap-1.5 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700/80 shadow-lg hover:bg-white dark:hover:bg-zinc-800 hover:shadow-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all duration-200 cursor-pointer"
+                    className="group absolute left-2.5 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700/80 shadow-lg hover:bg-white dark:hover:bg-zinc-800 hover:shadow-xl p-2 sm:px-3.5 sm:py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all duration-200 cursor-pointer"
                     title="이전 프로젝트 보기"
+                    aria-label="이전 프로젝트 보기"
                   >
                     <ChevronLeft className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5" />
-                    <span>이전 프로젝트</span>
+                    <span className="hidden sm:inline">이전 프로젝트</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleStepProject(1)}
-                    className="hidden sm:inline-flex group absolute right-5 top-1/2 -translate-y-1/2 z-20 items-center gap-1.5 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700/80 shadow-lg hover:bg-white dark:hover:bg-zinc-800 hover:shadow-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all duration-200 cursor-pointer"
+                    className="group absolute right-2.5 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700/80 shadow-lg hover:bg-white dark:hover:bg-zinc-800 hover:shadow-xl p-2 sm:px-3.5 sm:py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-100 transition-all duration-200 cursor-pointer"
                     title="다음 프로젝트 보기"
+                    aria-label="다음 프로젝트 보기"
                   >
-                    <span>다음 프로젝트</span>
+                    <span className="hidden sm:inline">다음 프로젝트</span>
                     <ChevronRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </button>
-
-                  {/* 모바일: 콘텐츠 중앙을 가리지 않는 하단 컴팩트 전환 바 */}
-                  <div className="sm:hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-slate-200/90 dark:border-zinc-700/80 shadow-lg px-1.5 py-1 text-[11px] font-semibold text-slate-800 dark:text-zinc-100">
-                    <button
-                      type="button"
-                      onClick={() => handleStepProject(-1)}
-                      className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-                      aria-label="이전 프로젝트"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="px-2 tabular-nums whitespace-nowrap">
-                      {activeProjectIndex >= 0 ? activeProjectIndex + 1 : 1} /{" "}
-                      {filteredProjects.length}
-                      {activeProject ? ` · ${activeProject.client}` : ""}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleStepProject(1)}
-                      className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-                      aria-label="다음 프로젝트"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
                 </>
               )}
             </div>

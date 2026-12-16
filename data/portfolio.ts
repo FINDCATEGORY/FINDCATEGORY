@@ -57,6 +57,7 @@ export interface PortfolioProject {
   thumbnailBadge: string
   previewDomain: string
   liveUrl?: string
+  proxyOverflowFix?: boolean
   demoVideoUrl?: string
   techStack: string[]
   deliverables: string[]
@@ -83,6 +84,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     thumbnailBadge: "AI 홈페이지 + 브랜딩",
     previewDomain: "v0-evasion-website.vercel.app",
     liveUrl: "https://v0-evasion-website.vercel.app/",
+    proxyOverflowFix: true,
     techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Responsive UI"],
     deliverables: ["브랜드 디렉션", "브랜드 메인 히어로", "제품 쇼케이스", "반응형 룩북"],
     metrics: [
