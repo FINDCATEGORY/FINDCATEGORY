@@ -12,8 +12,9 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
+  Terminal as TerminalIcon,
   Trash2,
-  Upload,
+  X,
 } from "lucide-react"
 import { ADMIN_AUTH_CHANGED_EVENT } from "@/components/admin-login-modal"
 import { showNotification } from "@/components/NotificationBanner"
@@ -21,7 +22,6 @@ import {
   formatBytes,
   type DownloadItemPublic,
   type DownloadItemStored,
-  type DownloadSourceType,
 } from "@/lib/validations/downloads"
 
 type TerminalLogItem =
@@ -49,15 +49,16 @@ type TerminalLogItem =
     }
 
 function generateRandomAccessCode(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-  let suffix = ""
-  for (let i = 0; i < 6; i += 1) {
-    suffix += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return `FC-${suffix}`
+  return String(Math.floor(100000 + Math.random() * 900000))
 }
 
-export function Terminal() {
+export interface TerminalProps {
+  fullscreen?: boolean
+  onClose?: () => void
+}
+
+export function Terminal({ fullscreen = false, onClose }: TerminalProps = {}) {
+  const [isClosing, setIsClosing] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminPanelOpen, setAdminPanelOpen] = useState(false)
   const [loginTime, setLoginTime] = useState("")
@@ -67,22 +68,18 @@ export function Terminal() {
   const [commandHistory, setCommandHistory] = useState<string[]>([])
   const [historyCursor, setHistoryCursor] = useState<number>(-1)
 
-  // 관리자 다운로드 목록 및 등록 폼 상태
+  // 관리자 다운로드 목록 및 등록 폼 상태 (구글 드라이브 링크 전용)
   const [adminItems, setAdminItems] = useState<DownloadItemStored[]>([])
   const [loadingAdminItems, setLoadingAdminItems] = useState(false)
-  const [sourceType, setSourceType] = useState<DownloadSourceType>("upload")
   const [accessCode, setAccessCode] = useState("")
   const [title, setTitle] = useState("")
-  const [description, setDescription] = useState("")
   const [externalUrl, setExternalUrl] = useState("")
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [expiresAt, setExpiresAt] = useState("")
   const [formSubmitting, setFormSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const terminalRef = useRef<HTMLDivElement>(null)
 
   const promptUser = isAdmin ? "admin" : "guest"
@@ -242,7 +239,9 @@ export function Terminal() {
         id: `dl-${Date.now()}`,
         kind: "download",
         item: data.item as DownloadItemPublic,
-        downloadPath: String(data.downloadPath || `/download/${data.item.downloadCode}`),
+        downloadPath: String(
+          data.downloadPath || `/api/downloads/file/${encodeURIComponent(data.item.downloadCode)}`,
+        ),
       })
     } catch {
       appendLog({
@@ -272,56 +271,36 @@ export function Terminal() {
     }
   }
 
-  // 관리자: 신규 코드 등록
+  // 관리자: 신규 코드 등록 (구글 드라이브 링크 전용)
   const handleCreateDownload = async (e: React.FormEvent) => {
     e.preventDefault()
     if (formSubmitting) return
     setFormError(null)
 
     if (!accessCode.trim()) {
-      setFormError("고객에게 전달할 액세스 코드를 입력해 주세요.")
+      setFormError("고객에게 전달할 숫자 액세스 코드를 입력해 주세요.")
       return
     }
     if (!title.trim()) {
       setFormError("파일 제목을 입력해 주세요.")
       return
     }
-    if (sourceType === "upload" && !selectedFile) {
-      setFormError("업로드할 파일을 선택해 주세요.")
-      return
-    }
-    if (sourceType === "url" && !externalUrl.trim()) {
-      setFormError("외부 다운로드 URL을 입력해 주세요.")
+    if (!externalUrl.trim()) {
+      setFormError("구글 드라이브 공유 링크를 입력해 주세요.")
       return
     }
 
     setFormSubmitting(true)
     try {
-      let res: Response
-      if (sourceType === "upload" && selectedFile) {
-        const formData = new FormData()
-        formData.append("accessCode", accessCode.trim())
-        formData.append("title", title.trim())
-        formData.append("description", description.trim())
-        formData.append("expiresAt", expiresAt.trim())
-        formData.append("file", selectedFile)
-        res = await fetch("/api/downloads", {
-          method: "POST",
-          body: formData,
-        })
-      } else {
-        res = await fetch("/api/downloads", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            accessCode: accessCode.trim(),
-            title: title.trim(),
-            description: description.trim(),
-            externalUrl: externalUrl.trim(),
-            expiresAt: expiresAt.trim(),
-          }),
-        })
-      }
+      const res = await fetch("/api/downloads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accessCode: accessCode.trim(),
+          title: title.trim(),
+          externalUrl: externalUrl.trim(),
+        }),
+      })
 
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.ok || !data?.item) {
@@ -333,16 +312,12 @@ export function Terminal() {
       setAdminItems((prev) => [created, ...prev])
       setAccessCode("")
       setTitle("")
-      setDescription("")
       setExternalUrl("")
-      setSelectedFile(null)
-      setExpiresAt("")
-      if (fileInputRef.current) fileInputRef.current.value = ""
 
       showNotification({
         app: "Terminal",
         title: "다운로드 코드 등록 완료",
-        message: `액세스 코드 ${created.accessCode} → ${created.downloadCode}`,
+        message: `다운로드 코드 ${created.accessCode} (${created.title})가 등록되었습니다.`,
         iconType: "system",
       })
     } catch {
@@ -353,6 +328,8 @@ export function Terminal() {
   }
 
   const handleDeleteItem = async (item: DownloadItemStored) => {
+    if (deletingId) return
+    setDeletingId(item.id)
     try {
       const res = await fetch(`/api/downloads/${encodeURIComponent(item.id)}`, {
         method: "DELETE",
@@ -360,7 +337,10 @@ export function Terminal() {
       if (res.ok) {
         setAdminItems((prev) => prev.filter((it) => it.id !== item.id))
       }
-    } catch {}
+    } catch {
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const handleCopyCode = async (id: string, value: string) => {
@@ -371,8 +351,72 @@ export function Terminal() {
     } catch {}
   }
 
+  const handleRequestClose = useCallback(() => {
+    if (!onClose) return
+    if (!fullscreen) {
+      onClose()
+      return
+    }
+    if (isClosing) return
+    setIsClosing(true)
+    window.setTimeout(() => {
+      onClose()
+    }, 180)
+  }, [fullscreen, isClosing, onClose])
+
+  useEffect(() => {
+    if (!fullscreen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        if (adminPanelOpen) {
+          setAdminPanelOpen(false)
+          return
+        }
+        handleRequestClose()
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [fullscreen, adminPanelOpen, handleRequestClose])
+
   return (
-    <div className="h-full bg-[#090a0d] text-emerald-400 font-mono text-xs md:text-[13px] flex flex-col overflow-hidden">
+    <div
+      className={
+        fullscreen
+          ? `fixed inset-0 z-[90] w-full h-[100dvh] bg-[#090a0d] text-emerald-400 font-mono text-xs md:text-[13px] flex flex-col overflow-hidden transition-all duration-200 ${
+              isClosing
+                ? "opacity-0 scale-[0.985] pointer-events-none"
+                : "animate-survey-app-curtain"
+            }`
+          : "h-full bg-[#090a0d] text-emerald-400 font-mono text-xs md:text-[13px] flex flex-col overflow-hidden"
+      }
+    >
+      {fullscreen && (
+        <div className="h-12 border-b border-zinc-800/80 bg-[#0d0f14] px-3.5 md:px-5 flex items-center justify-between gap-2 shrink-0 select-none z-20">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <TerminalIcon className="w-4 h-4" />
+            </div>
+            <span className="font-sans font-bold text-sm text-zinc-100 truncate">
+              다운로드
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRequestClose}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 font-sans text-xs font-medium text-zinc-300 transition-colors cursor-pointer shrink-0"
+            title="데스크톱으로 돌아가기 (ESC)"
+          >
+            <span className="hidden sm:inline text-[10px] font-mono text-zinc-500">
+              ESC
+            </span>
+            <span>닫기</span>
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       {adminPanelOpen && isAdmin ? (
         /* ───────────────── ADMIN CODE & FILE MANAGER (DARK TERMINAL THEME) ───────────────── */
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -409,40 +453,12 @@ export function Terminal() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-emerald-400">
-                  + 새 다운로드 코드 등록
+                  + 새 구글 드라이브 다운로드 코드 등록
                 </span>
-                <div className="inline-flex rounded-lg border border-zinc-800 bg-black p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSourceType("upload")
-                      setFormError(null)
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                      sourceType === "upload"
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    <Upload className="w-3 h-3" />
-                    <span>파일 업로드</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSourceType("url")
-                      setFormError(null)
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                      sourceType === "url"
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    <Link2 className="w-3 h-3" />
-                    <span>외부 링크</span>
-                  </button>
-                </div>
+                <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">
+                  <Link2 className="w-3 h-3" />
+                  <span>Google Drive</span>
+                </span>
               </div>
 
               {formError && (
@@ -454,15 +470,17 @@ export function Terminal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="space-y-1">
                   <label className="text-[11px] text-zinc-400 block">
-                    고객 입력 코드 (액세스 코드) *
+                    고객 입력 코드 (숫자 액세스 코드) *
                   </label>
                   <div className="flex gap-1.5">
                     <input
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       required
                       value={accessCode}
-                      onChange={(e) => setAccessCode(e.target.value)}
-                      placeholder="예: FC-BRAND01"
+                      onChange={(e) => setAccessCode(e.target.value.replace(/\D/g, ""))}
+                      placeholder="예: 482913"
                       className="flex-1 rounded-lg border border-zinc-700 bg-black px-2.5 py-1.5 text-xs text-emerald-300 placeholder:text-zinc-600 outline-none focus:border-emerald-500"
                     />
                     <button
@@ -488,61 +506,18 @@ export function Terminal() {
                 </div>
               </div>
 
-              {sourceType === "upload" ? (
-                <div key="source-upload" className="space-y-1">
-                  <label className="text-[11px] text-zinc-400 block">
-                    업로드 파일 * (최대 50MB)
-                  </label>
-                  <input
-                    key="input-file"
-                    ref={fileInputRef}
-                    type="file"
-                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                    className="w-full rounded-lg border border-zinc-700 bg-black px-2.5 py-1.5 text-xs text-zinc-300 file:mr-3 file:rounded file:border-0 file:bg-emerald-500/20 file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-emerald-300 hover:file:bg-emerald-500/30 cursor-pointer"
-                  />
-                  {selectedFile && (
-                    <div className="text-[11px] text-emerald-400">
-                      선택됨: {selectedFile.name} ({formatBytes(selectedFile.size)})
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div key="source-url" className="space-y-1">
-                  <label className="text-[11px] text-zinc-400 block">
-                    외부 다운로드 URL * (Google Drive, Dropbox, Notion 등)
-                  </label>
-                  <input
-                    key="input-url"
-                    type="url"
-                    required
-                    value={externalUrl}
-                    onChange={(e) => setExternalUrl(e.target.value)}
-                    placeholder="https://drive.google.com/..."
-                    className="w-full rounded-lg border border-zinc-700 bg-black px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-emerald-500"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="text-[11px] text-zinc-400 block">안내 문구 (선택)</label>
-                  <input
-                    type="text"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="예: 압축 해제 후 README를 확인해 주세요."
-                    className="w-full rounded-lg border border-zinc-700 bg-black px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-emerald-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[11px] text-zinc-400 block">만료일 (선택)</label>
-                  <input
-                    type="date"
-                    value={expiresAt}
-                    onChange={(e) => setExpiresAt(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-700 bg-black px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
-                  />
-                </div>
+              <div className="space-y-1">
+                <label className="text-[11px] text-zinc-400 block">
+                  구글 드라이브 공유 링크 *
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={externalUrl}
+                  onChange={(e) => setExternalUrl(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/..."
+                  className="w-full rounded-lg border border-zinc-700 bg-black px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-emerald-500"
+                />
               </div>
 
               <button
@@ -600,12 +575,12 @@ export function Terminal() {
                             )}
                           </button>
                           <a
-                            href={`/download/${encodeURIComponent(item.downloadCode)}`}
+                            href={`/api/downloads/file/${encodeURIComponent(item.accessCode)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 hover:underline"
                           >
-                            <span>{item.downloadCode}</span>
+                            <span>바로 이동</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </div>
@@ -724,21 +699,20 @@ export function Terminal() {
                   </div>
                 )}
 
-                <div className="pt-1 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] text-zinc-500">DOWNLOAD CODE:</span>
+                <div className="pt-1.5">
                   <a
                     href={entry.downloadPath}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500 hover:text-zinc-950 px-3 py-1.5 text-xs font-bold text-emerald-300 transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500 hover:text-zinc-950 px-6 py-2.5 text-xs sm:text-sm font-bold text-emerald-300 transition-colors"
                   >
-                    <span>{entry.item.downloadCode}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>다운로드 하러 가기</span>
+                    <ExternalLink className="w-4 h-4" />
                   </a>
                 </div>
 
                 <div className="text-[10px] text-zinc-500">
-                  ↑ 위 다운로드 코드를 클릭하면 새 탭에서 다운로드 페이지로 이동합니다.
+                  ↑ 위 버튼을 클릭하면 새 탭에서 다운로드 링크로 바로 이동합니다.
                 </div>
               </div>
             )
@@ -771,27 +745,6 @@ export function Terminal() {
               autoFocus
             />
           </form>
-        </div>
-      )}
-
-      {/* ───────────────── ADMIN FOOTER BAR (관리자 로그인 시에만 표시) ───────────────── */}
-      {isAdmin && !adminPanelOpen && (
-        <div
-          className="border-t border-zinc-800 bg-zinc-950 px-4 py-2 flex items-center justify-between gap-2 text-xs select-none shrink-0"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="inline-flex items-center gap-1.5 text-zinc-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>관리자 · 등록된 코드 {adminItems.length}개</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setAdminPanelOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>코드 · 파일 관리</span>
-          </button>
         </div>
       )}
     </div>

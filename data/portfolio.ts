@@ -127,6 +127,65 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
       "하이테크 다크 UI와 명쾌한 컴포넌트 카드, 인터랙티브 워크플로우 섹션으로 기술 신뢰도와 전환 동선을 끌어올렸습니다.",
     featured: true,
   },
+  {
+    id: "proj-gigi-energy",
+    slug: "gigi-energy",
+    title: "GiGi 에너지 드링크 브랜드 랜딩페이지",
+    client: "GiGi",
+    category: "landing",
+    pillars: ["ai-web", "branding"],
+    scopeLabel: "AI 홈페이지 + 브랜딩",
+    year: "2026",
+    duration: "2주",
+    summary:
+      "제로 슈거·천연 향료 에너지 드링크 브랜드 GiGi의 대담한 비주얼과 인터랙티브 플레이버 쇼케이스 랜딩페이지",
+    thumbnailGradient: "from-zinc-950 via-lime-950 to-neutral-900",
+    thumbnailBadge: "AI 홈페이지 + 브랜딩",
+    previewDomain: "v0-gigi-energy-drink-landing-page.vercel.app",
+    liveUrl: "https://v0-gigi-energy-drink-landing-page.vercel.app/",
+    techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Interactive UI"],
+    deliverables: ["브랜드 히어로", "플레이버 쇼케이스", "성분·혜택 섹션", "크리에이터·유통 CTA"],
+    metrics: [
+      { label: "제작 기간", value: "2주" },
+      { label: "진행 범위", value: "AI 홈페이지 + 브랜딩" },
+      { label: "운영 상태", value: "Live" },
+    ],
+    challenge:
+      "MZ세대 타깃 음료 브랜드 특유의 에너제틱한 무드를 살리면서도 제품 라인업·성분 강점·파트너십 제안을 한 페이지 안에 직관적으로 담아야 했습니다.",
+    solution:
+      "고대비 네온 라임 포인트 컬러와 리드미컬한 모션 섹션, 플레이버별 선택형 쇼케이스로 브랜드 임팩트와 참여 전환율을 극대화했습니다.",
+    featured: true,
+  },
+  {
+    id: "proj-mono-architecture",
+    slug: "mono-architecture",
+    title: "MONO 친환경 모듈러 건축 브랜드 웹사이트",
+    client: "MONO",
+    category: "brand",
+    pillars: ["ai-web", "branding"],
+    scopeLabel: "AI 홈페이지 + 브랜딩",
+    year: "2026",
+    duration: "3주",
+    summary:
+      "지속 가능한 건축과 패시브 에너지 철학을 미니멀 에디토리얼 레이아웃과 인터랙티브 모델 쇼케이스로 풀어낸 MONO 공식 웹사이트",
+    thumbnailGradient: "from-stone-950 via-neutral-900 to-zinc-800",
+    thumbnailBadge: "AI 홈페이지 + 브랜딩",
+    previewDomain: "v0-mono-six.vercel.app",
+    liveUrl: "https://v0-mono-six.vercel.app/",
+    proxyOverflowFix: true,
+    techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Responsive UI"],
+    deliverables: ["건축 브랜드 히어로", "모델별 쇼케이스", "지속가능성 스토리텔링", "인터랙티브 갤러리"],
+    metrics: [
+      { label: "제작 기간", value: "3주" },
+      { label: "진행 범위", value: "AI 홈페이지 + 브랜딩" },
+      { label: "운영 상태", value: "Live" },
+    ],
+    challenge:
+      "친환경 모듈러 건축의 기술적 신뢰감과 절제된 건축 미학을 스크롤 흐름에 따라 몰입감 있게 전달해야 했습니다.",
+    solution:
+      "대형 타이포그래피 히어로, 공간 사진 중심의 스티키 갤러리, Compact·Standard·Premium 모델 비교 섹션으로 브랜드 격을 높였습니다.",
+    featured: true,
+  },
 ]
 
 export function getCategoryMeta(category: ProjectCategory): ProjectCategoryMeta {

@@ -102,6 +102,16 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     initialTab?: string
     launchId: number
   } | null>(null)
+  const [fullscreenMessages, setFullscreenMessages] = useState<{
+    initialThreadId?: string
+    launchId: number
+  } | null>(null)
+  const [fullscreenTerminal, setFullscreenTerminal] = useState<{
+    launchId: number
+  } | null>(null)
+  const [fullscreenSettings, setFullscreenSettings] = useState<{
+    launchId: number
+  } | null>(null)
 
   // 관리자 세션 상태 초기 조회 및 전역 이벤트 동기화
   useEffect(() => {
@@ -168,7 +178,13 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
         setSpotlightOpen(true)
       }
       if (e.key === "Escape") {
-        if (fullscreenSurvey || fullscreenSafari) {
+        if (
+          fullscreenSurvey ||
+          fullscreenSafari ||
+          fullscreenMessages ||
+          fullscreenTerminal ||
+          fullscreenSettings
+        ) {
           return
         }
         const hasOverlay =
@@ -212,6 +228,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
   }, [
     fullscreenSurvey,
     fullscreenSafari,
+    fullscreenMessages,
+    fullscreenTerminal,
+    fullscreenSettings,
     launchpadOpen,
     spotlightOpen,
     contextMenu,
@@ -242,6 +261,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setNotificationCenterOpen(false)
       setControlCenterOpen(false)
       setFullscreenSafari(null)
+      setFullscreenMessages(null)
+      setFullscreenTerminal(null)
+      setFullscreenSettings(null)
       setActiveApp("제작 문의")
 
       const draftProjectType = options?.finderInquiryDraft?.projectType
@@ -270,11 +292,69 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setNotificationCenterOpen(false)
       setControlCenterOpen(false)
       setFullscreenSurvey(null)
+      setFullscreenMessages(null)
+      setFullscreenTerminal(null)
+      setFullscreenSettings(null)
       setActiveApp("포트폴리오")
 
       setFullscreenSafari({
         initialUrl: options?.initialUrl,
         initialTab: options?.tabTitle,
+        launchId: Date.now(),
+      })
+      return
+    }
+
+    if (app === "messages") {
+      setLaunchpadOpen(false)
+      setSpotlightOpen(false)
+      setContextMenu(null)
+      setNotificationCenterOpen(false)
+      setControlCenterOpen(false)
+      setFullscreenSurvey(null)
+      setFullscreenSafari(null)
+      setFullscreenTerminal(null)
+      setFullscreenSettings(null)
+      setActiveApp("1:1 상담")
+
+      setFullscreenMessages({
+        initialThreadId: options?.messagesThreadId,
+        launchId: Date.now(),
+      })
+      return
+    }
+
+    if (app === "terminal") {
+      setLaunchpadOpen(false)
+      setSpotlightOpen(false)
+      setContextMenu(null)
+      setNotificationCenterOpen(false)
+      setControlCenterOpen(false)
+      setFullscreenSurvey(null)
+      setFullscreenSafari(null)
+      setFullscreenMessages(null)
+      setFullscreenSettings(null)
+      setActiveApp("파일 다운로드")
+
+      setFullscreenTerminal({
+        launchId: Date.now(),
+      })
+      return
+    }
+
+    if (app === "settings") {
+      setLaunchpadOpen(false)
+      setSpotlightOpen(false)
+      setContextMenu(null)
+      setNotificationCenterOpen(false)
+      setControlCenterOpen(false)
+      setFullscreenSurvey(null)
+      setFullscreenSafari(null)
+      setFullscreenMessages(null)
+      setFullscreenTerminal(null)
+      setActiveApp("설정")
+
+      setFullscreenSettings({
         launchId: Date.now(),
       })
       return
@@ -536,6 +616,15 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     if (app === "safari") {
       setFullscreenSafari(null)
     }
+    if (app === "messages") {
+      setFullscreenMessages(null)
+    }
+    if (app === "terminal") {
+      setFullscreenTerminal(null)
+    }
+    if (app === "settings") {
+      setFullscreenSettings(null)
+    }
     setWindows((prev) => prev.filter((w) => w.app !== app))
   }
 
@@ -543,6 +632,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     setWindows([])
     setFullscreenSurvey(null)
     setFullscreenSafari(null)
+    setFullscreenMessages(null)
+    setFullscreenTerminal(null)
+    setFullscreenSettings(null)
     setSpotlightOpen(false)
     setContextMenu(null)
     setNotificationCenterOpen(false)
@@ -572,6 +664,30 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
         return
       }
       openApp("safari", title)
+      return
+    }
+    if (app === "messages") {
+      if (fullscreenMessages) {
+        setFullscreenMessages(null)
+        return
+      }
+      openApp("messages", title)
+      return
+    }
+    if (app === "terminal") {
+      if (fullscreenTerminal) {
+        setFullscreenTerminal(null)
+        return
+      }
+      openApp("terminal", title)
+      return
+    }
+    if (app === "settings") {
+      if (fullscreenSettings) {
+        setFullscreenSettings(null)
+        return
+      }
+      openApp("settings", title)
       return
     }
     const openWindow = windows.find((w) => w.app === app && !w.isMinimized)
@@ -808,6 +924,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           ...windows.map((w) => w.app),
           ...(fullscreenSurvey ? (["finder"] as AppType[]) : []),
           ...(fullscreenSafari ? (["safari"] as AppType[]) : []),
+          ...(fullscreenMessages ? (["messages"] as AppType[]) : []),
+          ...(fullscreenTerminal ? (["terminal"] as AppType[]) : []),
+          ...(fullscreenSettings ? (["settings"] as AppType[]) : []),
         ]}
       />
 
@@ -847,6 +966,36 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
             setFullscreenSafari(null)
             openApp("quicktime", video.name, { videoUrl: video.url })
           }}
+        />
+      )}
+
+      {fullscreenMessages && (
+        <Messages
+          key={fullscreenMessages.launchId}
+          fullscreen
+          initialThreadId={fullscreenMessages.initialThreadId}
+          navigationRequestId={fullscreenMessages.launchId}
+          onClose={() => setFullscreenMessages(null)}
+          onOpenFinderInquiry={() => {
+            setFullscreenMessages(null)
+            openApp("finder", "Finder", { finderFolderId: "contact" })
+          }}
+        />
+      )}
+
+      {fullscreenTerminal && (
+        <Terminal
+          key={fullscreenTerminal.launchId}
+          fullscreen
+          onClose={() => setFullscreenTerminal(null)}
+        />
+      )}
+
+      {fullscreenSettings && (
+        <Settings
+          key={fullscreenSettings.launchId}
+          fullscreen
+          onClose={() => setFullscreenSettings(null)}
         />
       )}
 

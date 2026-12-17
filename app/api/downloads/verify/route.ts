@@ -49,6 +49,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     item: publicItem,
-    downloadPath: `/download/${publicItem.downloadCode}`,
+    downloadPath: `/api/downloads/file/${encodeURIComponent(publicItem.downloadCode)}`,
   })
 }

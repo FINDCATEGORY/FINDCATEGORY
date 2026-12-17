@@ -63,7 +63,26 @@ create table if not exists public.chat_messages (
 create index if not exists idx_chat_messages_thread_created
   on public.chat_messages (thread_id, created_at asc);
 
+-- 4. Terminal File Download Codes (설정 > 구글 드라이브 다운로드 코드 영구 보관)
+create table if not exists public.studio_downloads (
+  id uuid primary key default gen_random_uuid(),
+  access_code text not null unique,
+  download_code text not null unique,
+  title text not null,
+  description text,
+  source_type text not null default 'url'
+    check (source_type in ('url', 'upload')),
+  external_url text,
+  download_count integer not null default 0,
+  expires_at text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_studio_downloads_created_at
+  on public.studio_downloads (created_at desc);
+
 -- Enable Row Level Security (server API uses SUPABASE_SERVICE_ROLE_KEY)
 alter table public.studio_inquiries enable row level security;
 alter table public.chat_threads enable row level security;
 alter table public.chat_messages enable row level security;
+alter table public.studio_downloads enable row level security;

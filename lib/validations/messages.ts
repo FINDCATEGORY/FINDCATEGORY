@@ -103,5 +103,6 @@ export const updateThreadStatusSchema = z.object({
 })
 
 export const adminLoginSchema = z.object({
+  username: z.string().trim().min(1, "관리자 아이디를 입력해 주세요."),
   password: z.string().min(1, "관리자 비밀번호를 입력해 주세요."),
 })

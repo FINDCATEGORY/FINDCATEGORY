@@ -30,17 +30,18 @@ function hashPasswordWithSalt(password: string, salt: string): string {
 }
 
 /**
- * 개발 환경에서는 .env.local 수정 시 서버 재시작 없이도 최신 ADMIN_PASSWORD를 반영합니다.
- * 운영 환경(production)에서는 process.env.ADMIN_PASSWORD를 그대로 사용합니다.
+ * 개발 환경에서는 .env.local 수정 시 서버 재시작 없이도 최신 환경변수를 반영합니다.
+ * 운영 환경(production)에서는 process.env 값을 그대로 사용합니다.
  */
-async function readConfiguredEnvPassword(): Promise<string> {
+async function readConfiguredEnvVar(key: string): Promise<string> {
   if (process.env.NODE_ENV !== "production") {
     try {
       const raw = await fs.readFile(ENV_LOCAL_PATH, "utf-8")
+      const pattern = new RegExp(`^${key}\\s*=\\s*(.*)$`)
       for (const line of raw.split(/\r?\n/)) {
         const trimmed = line.trim()
         if (!trimmed || trimmed.startsWith("#")) continue
-        const match = trimmed.match(/^ADMIN_PASSWORD\s*=\s*(.*)$/)
+        const match = trimmed.match(pattern)
         if (match) {
           let val = match[1].trim()
           if (
@@ -56,7 +57,16 @@ async function readConfiguredEnvPassword(): Promise<string> {
       // .env.local not present
     }
   }
-  return process.env.ADMIN_PASSWORD?.trim() || ""
+  return process.env[key]?.trim() || ""
+}
+
+async function readConfiguredEnvPassword(): Promise<string> {
+  return readConfiguredEnvVar("ADMIN_PASSWORD")
+}
+
+export async function getConfiguredAdminId(): Promise<string> {
+  const envId = await readConfiguredEnvVar("ADMIN_ID")
+  return envId || "admin"
 }
 
 async function readStoredAdminConfig(currentEnvPassword: string): Promise<StoredAdminConfig | null> {
@@ -144,6 +154,26 @@ export async function verifyAdminPassword(input: string): Promise<{
   const a = crypto.createHash("sha256").update(input).digest()
   const b = crypto.createHash("sha256").update(expectedPassword).digest()
   return { ok: crypto.timingSafeEqual(a, b), configured: true }
+}
+
+export async function verifyAdminCredentials(
+  username: string,
+  password: string,
+): Promise<{
+  ok: boolean
+  configured: boolean
+}> {
+  const [expectedId, passCheck] = await Promise.all([
+    getConfiguredAdminId(),
+    verifyAdminPassword(password),
+  ])
+  if (!passCheck.configured) {
+    return { ok: false, configured: false }
+  }
+  const inputIdHash = crypto.createHash("sha256").update(username.trim()).digest()
+  const expectedIdHash = crypto.createHash("sha256").update(expectedId.trim()).digest()
+  const idMatched = crypto.timingSafeEqual(inputIdHash, expectedIdHash)
+  return { ok: idMatched && passCheck.ok, configured: true }
 }
 
 export function createAdminSessionToken(): string {

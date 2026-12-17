@@ -35,8 +35,10 @@ import {
 import { ChatThreadPane } from "@/components/messages/chat-thread-pane"
 
 export interface MessagesProps {
+  fullscreen?: boolean
   initialThreadId?: string
   navigationRequestId?: number
+  onClose?: () => void
   onOpenFinderInquiry?: () => void
 }
 
@@ -61,14 +63,19 @@ function formatShortDate(iso: string): string {
 }
 
 export function Messages({
+  fullscreen = false,
   initialThreadId,
   navigationRequestId,
+  onClose,
   onOpenFinderInquiry,
 }: MessagesProps = {}) {
+  const [isClosing, setIsClosing] = useState(false)
+
   // 관리자 서버 세션 상태
   const [isAdmin, setIsAdmin] = useState(false)
   const [isDevFallback, setIsDevFallback] = useState(false)
   const [showAdminModal, setShowAdminModal] = useState(false)
+  const [adminUsername, setAdminUsername] = useState("")
   const [adminPassword, setAdminPassword] = useState("")
   const [adminError, setAdminError] = useState<string | null>(null)
   const [adminSubmitting, setAdminSubmitting] = useState(false)
@@ -195,7 +202,7 @@ export function Messages({
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: adminPassword }),
+        body: JSON.stringify({ username: adminUsername.trim(), password: adminPassword }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.ok) {
@@ -204,6 +211,7 @@ export function Messages({
       }
       setIsAdmin(true)
       dispatchAdminAuthChanged(true)
+      setAdminUsername("")
       setAdminPassword("")
       setShowAdminModal(false)
       showNotification({
@@ -234,13 +242,52 @@ export function Messages({
     })
   }
 
+  const handleRequestClose = useCallback(() => {
+    if (!onClose) return
+    if (!fullscreen) {
+      onClose()
+      return
+    }
+    if (isClosing) return
+    setIsClosing(true)
+    window.setTimeout(() => {
+      onClose()
+    }, 180)
+  }, [fullscreen, isClosing, onClose])
+
+  useEffect(() => {
+    if (!fullscreen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        if (showAdminModal) {
+          setShowAdminModal(false)
+          return
+        }
+        handleRequestClose()
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [fullscreen, showAdminModal, handleRequestClose])
+
   const activeClientSession =
     clientSessions.find((s) => s.threadId === selectedClientThreadId) || null
 
   const totalAdminUnread = adminThreads.reduce((sum, t) => sum + (t.unreadByAdmin || 0), 0)
 
   return (
-    <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 font-sans select-none overflow-hidden relative">
+    <div
+      className={
+        fullscreen
+          ? `fixed inset-0 z-[90] w-full h-[100dvh] flex flex-col bg-white dark:bg-zinc-900 font-sans select-none overflow-hidden transition-all duration-200 ${
+              isClosing
+                ? "opacity-0 scale-[0.985] pointer-events-none"
+                : "animate-survey-app-curtain"
+            }`
+          : "flex flex-col h-full w-full bg-white dark:bg-zinc-900 font-sans select-none overflow-hidden relative"
+      }
+    >
       {/* ───────────────── TOP HEADER ───────────────── */}
       <div className="h-12 md:h-13 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between px-3.5 md:px-5 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md shrink-0 z-20">
         <div className="flex items-center gap-2 min-w-0">
@@ -285,6 +332,20 @@ export function Messages({
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">관리자</span>
+            </button>
+          )}
+          {fullscreen && (
+            <button
+              type="button"
+              onClick={handleRequestClose}
+              className="ml-1 inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer shrink-0"
+              title="데스크톱으로 돌아가기 (ESC)"
+            >
+              <span className="hidden sm:inline text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+                ESC
+              </span>
+              <span>닫기</span>
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -562,13 +623,13 @@ export function Messages({
             </div>
 
             <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
-              전체 클라이언트별 1:1 상담 목록을 확인하고 답변하려면 관리자 비밀번호를 입력해 주세요.
+              전체 클라이언트별 1:1 상담 목록을 확인하고 답변하려면 관리자 아이디와 비밀번호를 입력해 주세요.
             </p>
 
             {isDevFallback && (
               <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 px-2.5 py-1.5 text-[10px] text-amber-700 dark:text-amber-300">
-                개발 환경 기본 비밀번호: <code className="font-mono font-bold">admin</code>{" "}
-                (운영 시 <code className="font-mono">ADMIN_PASSWORD</code> 설정)
+                개발 환경 기본 계정: <code className="font-mono font-bold">admin / admin</code>{" "}
+                (운영 시 <code className="font-mono">ADMIN_ID / ADMIN_PASSWORD</code> 설정)
               </div>
             )}
 
@@ -576,15 +637,28 @@ export function Messages({
               <p className="text-[11px] text-rose-600 dark:text-rose-400">{adminError}</p>
             )}
 
-            <input
-              type="password"
-              required
-              autoFocus
-              value={adminPassword}
-              onChange={(e) => setAdminPassword(e.target.value)}
-              placeholder="관리자 비밀번호"
-              className="w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500"
-            />
+            <div className="space-y-2">
+              <input
+                type="text"
+                required
+                autoFocus
+                autoComplete="username"
+                value={adminUsername}
+                onChange={(e) => setAdminUsername(e.target.value)}
+                placeholder="관리자 아이디"
+                className="w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500"
+              />
+
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="관리자 비밀번호"
+                className="w-full rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 px-3 py-2 text-xs text-slate-900 dark:text-zinc-100 outline-none focus:border-blue-500"
+              />
+            </div>
 
             <button
               type="submit"

@@ -40,6 +40,15 @@ function rewritePortfolioHtml(html: string, origin: string): string {
     }
     return origSetAttr.call(this,name,value);
   };
+  var origGetAttr=Element.prototype.getAttribute;
+  Element.prototype.getAttribute=function(name){
+    var v=origGetAttr.call(this,name);
+    var n=typeof name==="string"?name.toLowerCase():"";
+    if((n==="src"||n==="href")&&typeof v==="string"&&v.indexOf(ORIGIN+"/_next/")===0){
+      return v.slice(ORIGIN.length);
+    }
+    return v;
+  };
   patchProp(HTMLImageElement.prototype,"src");
   patchProp(HTMLScriptElement.prototype,"src");
   patchProp(HTMLLinkElement.prototype,"href");

@@ -4,8 +4,10 @@ import {
   ADMIN_SESSION_COOKIE,
   createAdminSessionToken,
   getAdminPasswordStatus,
+  getConfiguredAdminId,
   isAdminSessionActive,
   updateAdminPassword,
+  verifyAdminCredentials,
   verifyAdminPassword,
 } from "@/lib/admin-session"
 import { adminLoginSchema } from "@/lib/validations/messages"
@@ -26,8 +28,10 @@ export async function GET() {
     isAdminSessionActive(),
     getAdminPasswordStatus(),
   ])
+  const adminId = isAdmin ? await getConfiguredAdminId() : undefined
   return NextResponse.json({
     isAdmin,
+    adminId,
     configured: status.configured,
     isDevFallback: status.isDevFallback,
   })
@@ -47,12 +51,12 @@ export async function POST(request: Request) {
   const parsed = adminLoginSchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json(
-      { ok: false, error: parsed.error.issues[0]?.message || "비밀번호를 입력해 주세요." },
+      { ok: false, error: parsed.error.issues[0]?.message || "아이디와 비밀번호를 입력해 주세요." },
       { status: 400 },
     )
   }
 
-  const verified = await verifyAdminPassword(parsed.data.password)
+  const verified = await verifyAdminCredentials(parsed.data.username, parsed.data.password)
   if (!verified.configured) {
     return NextResponse.json(
       { ok: false, error: "서버에 ADMIN_PASSWORD 환경변수가 설정되지 않았습니다." },
@@ -61,7 +65,7 @@ export async function POST(request: Request) {
   }
   if (!verified.ok) {
     return NextResponse.json(
-      { ok: false, error: "관리자 비밀번호가 일치하지 않습니다." },
+      { ok: false, error: "관리자 아이디 또는 비밀번호가 일치하지 않습니다." },
       { status: 401 },
     )
   }

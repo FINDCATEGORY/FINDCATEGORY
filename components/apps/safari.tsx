@@ -924,11 +924,7 @@ export function Safari({
                 }
                 title={currentView.title}
                 className="w-full h-full border-0"
-                sandbox={
-                  activeProject?.proxyOverflowFix
-                    ? "allow-scripts allow-popups allow-forms"
-                    : "allow-same-origin allow-scripts allow-popups allow-forms"
-                }
+                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
               />
 
               {filteredProjects.length > 1 && (
