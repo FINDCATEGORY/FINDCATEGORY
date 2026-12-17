@@ -14,9 +14,8 @@ import {
   ArrowUpRight,
   ExternalLink,
   X,
-  Film,
   PenTool,
-  Palette,
+  Pencil,
 } from "lucide-react"
 import {
   getStoredPermissions,
@@ -24,9 +23,24 @@ import {
   type AppPermissions,
 } from "@/lib/permissions"
 import { showNotification } from "@/components/NotificationBanner"
+import { ADMIN_AUTH_CHANGED_EVENT } from "@/components/admin-login-modal"
 import { PORTFOLIO_PROJECTS, type PortfolioProject } from "@/data/portfolio"
+import { BRANDING_CATEGORIES, type BrandingFilterId } from "@/data/branding-portfolio"
+import { VIDEO_CATEGORIES, type VideoFilterId } from "@/data/video-portfolio"
 import { STUDIO_CONFIG, type ServicePillarId } from "@/data/studio"
 import type { InquiryPrefillDraft } from "@/components/studio/types"
+import {
+  getDefaultPortfolioContentBundle,
+  mergePortfolioContentBundle,
+  PORTFOLIO_CONTENT_STORAGE_KEY,
+  type PortfolioContentBundle,
+} from "@/lib/portfolio-content-store"
+import { BrandingPortfolioView } from "./branding-portfolio-view"
+import { VideoPortfolioView } from "./video-portfolio-view"
+import {
+  SafariBottomEditor,
+  type SafariEditorTarget,
+} from "./safari-bottom-editor"
 
 export interface SafariProps {
   initialUrl?: string
@@ -44,7 +58,9 @@ type PortfolioPillarFilter = "all" | ServicePillarId
 type PortfolioViewMode =
   | { kind: "home" }
   | { kind: "live"; url: string; title: string }
-  | { kind: "category-guide"; category: "branding" | "video" | "art" }
+  | { kind: "branding-gallery"; category: BrandingFilterId }
+  | { kind: "video-player"; category: VideoFilterId }
+  | { kind: "category-guide"; category: "art" }
 
 const PORTFOLIO_HOME_URL = "https://www.findcategory.co.kr/portfolio"
 const LIVE_PORTFOLIO_PROJECTS = PORTFOLIO_PROJECTS.filter((project) => Boolean(project.liveUrl))
@@ -78,9 +94,80 @@ function isPortfolioHomeUrl(raw?: string): boolean {
   )
 }
 
+function resolveBrandingUrlCategory(raw?: string): BrandingFilterId | null {
+  const trimmed = (raw || "").trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(
+      trimmed.startsWith("http://") || trimmed.startsWith("https://")
+        ? trimmed
+        : `https://${trimmed}`,
+    )
+    const host = parsed.hostname.toLowerCase()
+    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "")
+    if (
+      (host === "findcategory.com" ||
+        host === "findcategory.co.kr" ||
+        host === "www.findcategory.co.kr") &&
+      path === "/portfolio/branding"
+    ) {
+      const cat = parsed.searchParams.get("category")
+      if (
+        cat === "bi-ci" ||
+        cat === "web-commerce" ||
+        cat === "marketing-sns" ||
+        cat === "editorial-print"
+      ) {
+        return cat
+      }
+      return "all"
+    }
+  } catch {}
+  return null
+}
+
+function resolveVideoUrlCategory(raw?: string): VideoFilterId | null {
+  const trimmed = (raw || "").trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(
+      trimmed.startsWith("http://") || trimmed.startsWith("https://")
+        ? trimmed
+        : `https://${trimmed}`,
+    )
+    const host = parsed.hostname.toLowerCase()
+    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "")
+    if (
+      (host === "findcategory.com" ||
+        host === "findcategory.co.kr" ||
+        host === "www.findcategory.co.kr") &&
+      path === "/portfolio/video"
+    ) {
+      const cat = parsed.searchParams.get("category")
+      if (
+        cat === "brand-film" ||
+        cat === "short-form" ||
+        cat === "motion-graphic"
+      ) {
+        return cat
+      }
+      return "all"
+    }
+  } catch {}
+  return null
+}
+
 function resolveInitialView(initialUrl?: string, initialTab?: string): PortfolioViewMode {
   if (isPortfolioHomeUrl(initialUrl)) {
     return { kind: "home" }
+  }
+  const brandingCategory = resolveBrandingUrlCategory(initialUrl)
+  if (brandingCategory) {
+    return { kind: "branding-gallery", category: brandingCategory }
+  }
+  const videoCategory = resolveVideoUrlCategory(initialUrl)
+  if (videoCategory) {
+    return { kind: "video-player", category: videoCategory }
   }
   const url = (initialUrl || "").trim()
   const matched = findPortfolioByUrl(url)
@@ -93,6 +180,16 @@ function resolveInitialView(initialUrl?: string, initialTab?: string): Portfolio
 
 function viewToUrl(view: PortfolioViewMode): string {
   if (view.kind === "home") return PORTFOLIO_HOME_URL
+  if (view.kind === "branding-gallery") {
+    return view.category === "all"
+      ? `${PORTFOLIO_HOME_URL}/branding`
+      : `${PORTFOLIO_HOME_URL}/branding?category=${view.category}`
+  }
+  if (view.kind === "video-player") {
+    return view.category === "all"
+      ? `${PORTFOLIO_HOME_URL}/video`
+      : `${PORTFOLIO_HOME_URL}/video?category=${view.category}`
+  }
   if (view.kind === "category-guide") {
     return `${PORTFOLIO_HOME_URL}/${view.category}`
   }
@@ -219,7 +316,7 @@ function BrandingCubeArtworkSvg() {
 }
 
 const CATEGORY_GUIDE_META: Record<
-  "branding" | "video" | "art",
+  "art",
   {
     title: string
     subtitle: string
@@ -227,29 +324,9 @@ const CATEGORY_GUIDE_META: Record<
     tags: string[]
     projectType: "design" | "video" | "art-drawing"
     ctaLabel: string
-    icon: typeof Film
+    icon: typeof PenTool
   }
 > = {
-  branding: {
-    title: "브랜딩 포트폴리오",
-    subtitle: "BI/CI · 웹/커머스 · SNS · 편집/인쇄",
-    description:
-      "브랜드 로고(BI/CI), 상세페이지·웹/커머스 디자인, SNS 마케팅 및 편집·인쇄 작업물을 온라인 갤러리로 정리 중입니다. 문의 남겨주시면 업종과 무드에 맞는 실제 브랜딩 사례를 바로 공유해 드립니다.",
-    tags: ["브랜드 디자인 BI/CI", "웹 · 커머스디자인", "마케팅 · SNS디자인", "편집 · 인쇄 디자인"],
-    projectType: "design",
-    ctaLabel: "브랜딩 문의 및 레퍼런스 요청하기",
-    icon: Palette,
-  },
-  video: {
-    title: "영상 포트폴리오",
-    subtitle: "브랜드 필름 · 숏폼 · 모션그래픽",
-    description:
-      "브랜드 홍보 영상과 숏폼·모션그래픽 작업물을 온라인 갤러리로 정리 중입니다. 문의 남겨주시면 업종과 목적에 딱 맞는 실제 제작 레퍼런스를 바로 공유해 드립니다.",
-    tags: ["브랜드 · 홍보영상", "숏폼 콘텐츠", "모션 그래픽"],
-    projectType: "video",
-    ctaLabel: "영상 제작 문의 및 레퍼런스 요청하기",
-    icon: Film,
-  },
   art: {
     title: "아트드로잉 포트폴리오",
     subtitle: "커스텀 일러스트 · 굿즈 원화 · 드로잉",
@@ -280,6 +357,87 @@ export function Safari({
   const [historyStack, setHistoryStack] = useState<PortfolioViewMode[]>([initialView])
   const [historyIndex, setHistoryIndex] = useState(0)
 
+  // 포트폴리오 편집 모드 상태 (홈 / 웹사이트 / 브랜딩 / 영상 링크·텍스트 통합 편집)
+  const [contentBundle, setContentBundle] = useState<PortfolioContentBundle>(() =>
+    getDefaultPortfolioContentBundle(),
+  )
+  const [canEdit, setCanEdit] = useState(false)
+  const [isEditorOpen, setIsEditorOpen] = useState(false)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [isSavingEditor, setIsSavingEditor] = useState(false)
+  const [justSavedEditor, setJustSavedEditor] = useState(false)
+
+  const [activeBrandingState, setActiveBrandingState] = useState<{
+    itemId?: string
+    cutIndex: number
+  }>({ cutIndex: 0 })
+  const [requestedBrandingItemId, setRequestedBrandingItemId] = useState<string | undefined>(
+    undefined,
+  )
+  const [activeVideoState, setActiveVideoState] = useState<{
+    itemId?: string
+    cutIndex: number
+  }>({ cutIndex: 0 })
+  const [requestedVideoItemId, setRequestedVideoItemId] = useState<string | undefined>(
+    undefined,
+  )
+  const [activeLiveProjectId, setActiveLiveProjectId] = useState<string | undefined>(
+    undefined,
+  )
+
+  // 저장된 포트폴리오 편집 데이터 로드 (localStorage 캐시 → 서버 API 동기화)
+  useEffect(() => {
+    let cancelled = false
+    try {
+      const cached = localStorage.getItem(PORTFOLIO_CONTENT_STORAGE_KEY)
+      if (cached) {
+        const parsed = JSON.parse(cached) as Partial<PortfolioContentBundle>
+        setContentBundle(mergePortfolioContentBundle(parsed))
+      }
+    } catch {}
+
+    fetch("/api/portfolio-content", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        if (data.bundle) {
+          const merged = mergePortfolioContentBundle(data.bundle)
+          setContentBundle(merged)
+          try {
+            localStorage.setItem(PORTFOLIO_CONTENT_STORAGE_KEY, JSON.stringify(merged))
+          } catch {}
+        }
+        if (typeof data.canEdit === "boolean") {
+          setCanEdit(data.canEdit)
+        }
+      })
+      .catch(() => {})
+
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return
+        setCanEdit(Boolean(data?.isAdmin))
+      })
+      .catch(() => {})
+
+    const handleAdminAuthChanged = (e: Event) => {
+      const detail = (e as CustomEvent<{ isAdmin?: boolean }>).detail
+      if (typeof detail?.isAdmin === "boolean") {
+        setCanEdit(detail.isAdmin)
+        if (!detail.isAdmin) {
+          setIsEditorOpen(false)
+        }
+      }
+    }
+    window.addEventListener(ADMIN_AUTH_CHANGED_EVENT, handleAdminAuthChanged)
+
+    return () => {
+      cancelled = true
+      window.removeEventListener(ADMIN_AUTH_CHANGED_EVENT, handleAdminAuthChanged)
+    }
+  }, [])
+
   const handleRequestClose = useCallback(() => {
     if (!onClose) return
     if (!fullscreen) {
@@ -305,13 +463,18 @@ export function Safari({
     if (!fullscreen) return
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (isEditorOpen) {
+          e.preventDefault()
+          setIsEditorOpen(false)
+          return
+        }
         e.preventDefault()
         handleRequestClose()
       }
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [fullscreen, handleRequestClose])
+  }, [fullscreen, handleRequestClose, isEditorOpen])
 
   // Privacy & Security 권한 실시간 감지
   const [, setPermissions] = useState<AppPermissions>(() => getStoredPermissions())
@@ -353,19 +516,162 @@ export function Safari({
     })
   }, [initialUrl, initialTab, navigationRequestId])
 
+  const liveProjects = useMemo(
+    () => contentBundle.webProjects.filter((project) => Boolean(project.liveUrl)),
+    [contentBundle.webProjects],
+  )
+
   const filteredProjects = useMemo(
     () =>
       pillarFilter === "all"
-        ? LIVE_PORTFOLIO_PROJECTS
-        : LIVE_PORTFOLIO_PROJECTS.filter((project) => project.pillars.includes(pillarFilter)),
-    [pillarFilter],
+        ? liveProjects
+        : liveProjects.filter((project) => project.pillars.includes(pillarFilter)),
+    [pillarFilter, liveProjects],
   )
 
   const currentUrl = viewToUrl(currentView)
-  const activeProject = useMemo(
-    () => (currentView.kind === "live" ? findPortfolioByUrl(currentView.url) : undefined),
-    [currentView],
+  const activeProject = useMemo(() => {
+    if (currentView.kind !== "live") return undefined
+    const byUrl = liveProjects.find(
+      (project) =>
+        project.liveUrl &&
+        normalizeUrl(project.liveUrl) === normalizeUrl(currentView.url),
+    )
+    if (byUrl) return byUrl
+    if (activeLiveProjectId) {
+      return contentBundle.webProjects.find((p) => p.id === activeLiveProjectId)
+    }
+    return undefined
+  }, [currentView, liveProjects, activeLiveProjectId, contentBundle.webProjects])
+
+  useEffect(() => {
+    if (activeProject?.id) {
+      setActiveLiveProjectId(activeProject.id)
+    }
+  }, [activeProject?.id])
+
+  const handleChangeBundle = useCallback(
+    (updater: (prev: PortfolioContentBundle) => PortfolioContentBundle) => {
+      setContentBundle((prev) => {
+        const next = updater(prev)
+        // 현재 보고 있는 라이브 프로젝트 URL이 수정되면 iframe URL도 즉시 동기화
+        if (currentView.kind === "live" && activeLiveProjectId) {
+          const updatedProj = next.webProjects.find((p) => p.id === activeLiveProjectId)
+          if (
+            updatedProj?.liveUrl &&
+            normalizeUrl(updatedProj.liveUrl) !== normalizeUrl(currentView.url)
+          ) {
+            const nextUrl = updatedProj.liveUrl.trim()
+            setCurrentView({
+              kind: "live",
+              url: nextUrl,
+              title: updatedProj.client,
+            })
+            setUrlInput(nextUrl)
+          }
+        }
+        return next
+      })
+      setHasUnsavedChanges(true)
+      setJustSavedEditor(false)
+    },
+    [currentView, activeLiveProjectId],
   )
+
+  const handleSaveEditor = useCallback(async () => {
+    setIsSavingEditor(true)
+    try {
+      const payload: PortfolioContentBundle = {
+        ...contentBundle,
+        updatedAt: new Date().toISOString(),
+      }
+      try {
+        localStorage.setItem(PORTFOLIO_CONTENT_STORAGE_KEY, JSON.stringify(payload))
+      } catch {}
+
+      const res = await fetch("/api/portfolio-content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bundle: payload }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        showNotification({
+          app: "Safari",
+          title: "저장 실패",
+          message: err.error || "관리자 로그인 상태를 확인해 주세요.",
+          iconType: "safari",
+        })
+        return
+      }
+      setHasUnsavedChanges(false)
+      setJustSavedEditor(true)
+      showNotification({
+        app: "Safari",
+        title: "포트폴리오 저장 완료",
+        message: "수정한 링크와 텍스트가 저장되었습니다.",
+        iconType: "safari",
+      })
+    } catch {
+      showNotification({
+        app: "Safari",
+        title: "브라우저에 임시 저장됨",
+        message: "네트워크 오류로 로컬 브라우저에 저장되었습니다.",
+        iconType: "safari",
+      })
+      setHasUnsavedChanges(false)
+      setJustSavedEditor(true)
+    } finally {
+      setIsSavingEditor(false)
+    }
+  }, [contentBundle])
+
+  const handleResetEditorDefaults = useCallback(async () => {
+    const defaults = getDefaultPortfolioContentBundle()
+    setContentBundle(defaults)
+    setHasUnsavedChanges(false)
+    setJustSavedEditor(false)
+    try {
+      localStorage.removeItem(PORTFOLIO_CONTENT_STORAGE_KEY)
+    } catch {}
+    try {
+      await fetch("/api/portfolio-content", { method: "DELETE" })
+    } catch {}
+    showNotification({
+      app: "Safari",
+      title: "기본값 복원 완료",
+      message: "포트폴리오 텍스트와 링크가 기본값으로 초기화되었습니다.",
+      iconType: "safari",
+    })
+  }, [])
+
+  const editorTarget: SafariEditorTarget | null = useMemo(() => {
+    if (currentView.kind === "home") return { kind: "home" }
+    if (currentView.kind === "live") {
+      return { kind: "live", projectId: activeProject?.id || activeLiveProjectId }
+    }
+    if (currentView.kind === "branding-gallery") {
+      return {
+        kind: "branding",
+        itemId: activeBrandingState.itemId,
+        cutIndex: activeBrandingState.cutIndex,
+      }
+    }
+    if (currentView.kind === "video-player") {
+      return {
+        kind: "video",
+        itemId: activeVideoState.itemId,
+        cutIndex: activeVideoState.cutIndex,
+      }
+    }
+    return null
+  }, [
+    currentView.kind,
+    activeProject?.id,
+    activeLiveProjectId,
+    activeBrandingState,
+    activeVideoState,
+  ])
 
   const navigateHome = () => {
     setPillarFilter("all")
@@ -379,6 +685,16 @@ export function Safari({
     }
     if (isPortfolioHomeUrl(finalUrl)) {
       navigateHome()
+      return
+    }
+    const brandingCategory = resolveBrandingUrlCategory(finalUrl)
+    if (brandingCategory) {
+      pushView({ kind: "branding-gallery", category: brandingCategory })
+      return
+    }
+    const videoCategory = resolveVideoUrlCategory(finalUrl)
+    if (videoCategory) {
+      pushView({ kind: "video-player", category: videoCategory })
       return
     }
     const matched = findPortfolioByUrl(finalUrl)
@@ -406,18 +722,50 @@ export function Safari({
     }
   }
 
-  const handleOpenBentoCategory = (card: "ai-web" | "branding" | "video" | "art") => {
+  const handleOpenBentoCategory = (
+    card: "ai-web" | "branding" | "video" | "art",
+    subCategory?: string,
+  ) => {
     if (card === "ai-web") {
       setPillarFilter("ai-web")
       const target =
-        LIVE_PORTFOLIO_PROJECTS.find((p) => p.pillars.includes("ai-web")) || DEFAULT_PROJECT
+        liveProjects.find((p) => p.pillars.includes("ai-web")) ||
+        liveProjects[0] ||
+        DEFAULT_PROJECT
       if (target?.liveUrl) {
+        setActiveLiveProjectId(target.id)
         navigateToUrl(target.liveUrl, target.client)
       }
       return
     }
+    if (card === "branding") {
+      pushView({
+        kind: "branding-gallery",
+        category: (subCategory as BrandingFilterId) || "all",
+      })
+      return
+    }
+    if (card === "video") {
+      pushView({
+        kind: "video-player",
+        category: (subCategory as VideoFilterId) || "all",
+      })
+      return
+    }
     pushView({ kind: "category-guide", category: card })
   }
+
+  const handleBrandingCategoryChange = useCallback((category: BrandingFilterId) => {
+    const nextView: PortfolioViewMode = { kind: "branding-gallery", category }
+    setCurrentView(nextView)
+    setUrlInput(viewToUrl(nextView))
+  }, [])
+
+  const handleVideoCategoryChange = useCallback((category: VideoFilterId) => {
+    const nextView: PortfolioViewMode = { kind: "video-player", category }
+    setCurrentView(nextView)
+    setUrlInput(viewToUrl(nextView))
+  }, [])
 
   const handleInquireSimilar = (project: PortfolioProject) => {
     onOpenFinderInquiry?.({
@@ -578,8 +926,26 @@ export function Safari({
           </button>
         </form>
 
-        {/* 공유 & 다운로드 & 전체화면 닫기 버튼 */}
+        {/* 편집 & 공유 & 다운로드 & 전체화면 닫기 버튼 */}
         <div className="flex items-center gap-1">
+          {canEdit && editorTarget && (
+            <button
+              type="button"
+              onClick={() => setIsEditorOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                isEditorOpen
+                  ? "bg-blue-600 border-blue-600 text-white hover:bg-blue-700"
+                  : "border-slate-200/90 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200"
+              }`}
+              title={isEditorOpen ? "하단 편집 패널 닫기" : "링크 및 텍스트 편집"}
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>{isEditorOpen ? "편집 중" : "편집"}</span>
+              {hasUnsavedChanges && (
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleShareUrl}
@@ -615,7 +981,9 @@ export function Safari({
       {/* ───────────────── 2. MAIN CONTENT AREA ───────────────── */}
       <div
         className={`flex-1 ${
-          currentView.kind === "live"
+          currentView.kind === "live" ||
+          currentView.kind === "branding-gallery" ||
+          currentView.kind === "video-player"
             ? "overflow-hidden bg-white dark:bg-zinc-950"
             : "overflow-auto bg-[#f2f2f2] dark:bg-zinc-950"
         }`}
@@ -626,13 +994,13 @@ export function Safari({
               {/* 중앙 질문 헤더 */}
               <div className="text-center space-y-2">
                 <p className="text-xs font-bold tracking-wider uppercase text-blue-600 dark:text-blue-400">
-                  PORTFOLIO
+                  {contentBundle.home.eyebrow}
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-zinc-50">
-                  어떤 포트폴리오를 보고 싶으신가요?
+                  {contentBundle.home.headline}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400">
-                  궁금한 분야를 선택하시면 실제 제작 사례와 안내를 바로 확인하실 수 있습니다.
+                  {contentBundle.home.subtitle}
                 </p>
               </div>
 
@@ -647,10 +1015,10 @@ export function Safari({
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       <h2 className="text-xl sm:text-[22px] font-bold tracking-tight text-neutral-900 dark:text-zinc-50 leading-snug">
-                        AI 홈페이지 제작
+                        {contentBundle.home.cards.aiWeb.title}
                       </h2>
                       <p className="text-xs text-neutral-500 dark:text-zinc-400">
-                        기업 사이트 · 이커머스 · 랜딩페이지
+                        {contentBundle.home.cards.aiWeb.subtitle}
                       </p>
                     </div>
                     <ArrowUpRight className="w-7 h-7 text-neutral-800 dark:text-zinc-200 shrink-0 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -675,18 +1043,25 @@ export function Safari({
                 </button>
 
                 {/* 카드 2: 브랜딩 (중앙 세로형) */}
-                <button
-                  type="button"
-                  onClick={() => handleOpenBentoCategory("branding")}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleOpenBentoCategory("branding", "all")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      handleOpenBentoCategory("branding", "all")
+                    }
+                  }}
                   className="group text-left rounded-[28px] bg-white dark:bg-zinc-900 border border-black/[0.04] dark:border-zinc-800 p-6 sm:p-7 flex flex-col justify-between gap-6 min-h-[380px] sm:min-h-[430px] shadow-[0_2px_16px_rgba(0,0,0,0.03)] hover:shadow-[0_14px_34px_rgba(0,0,0,0.08)] dark:hover:border-zinc-700 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       <h2 className="text-xl sm:text-[22px] font-bold tracking-tight text-neutral-900 dark:text-zinc-50 leading-snug">
-                        브랜딩
+                        {contentBundle.home.cards.branding.title}
                       </h2>
                       <p className="text-xs text-neutral-500 dark:text-zinc-400">
-                        BI/CI · 웹/커머스 · SNS · 편집/인쇄
+                        {contentBundle.home.cards.branding.subtitle}
                       </p>
                     </div>
                     <ArrowUpRight className="w-7 h-7 text-neutral-800 dark:text-zinc-200 shrink-0 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -697,53 +1072,65 @@ export function Safari({
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {[
-                      "브랜드 디자인 BI/CI",
-                      "웹 · 커머스디자인",
-                      "마케팅 · SNS디자인",
-                      "편집 · 인쇄 디자인",
-                    ].map((tag) => (
-                      <span
-                        key={tag}
-                        className="inline-flex items-center rounded-full border border-neutral-800/75 dark:border-zinc-600 px-3 py-1 text-[11px] font-medium text-neutral-800 dark:text-zinc-200"
+                    {BRANDING_CATEGORIES.map((category) => (
+                      <button
+                        key={category.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleOpenBentoCategory("branding", category.id)
+                        }}
+                        className="inline-flex items-center rounded-full border border-neutral-800/75 dark:border-zinc-600 px-3 py-1 text-[11px] font-medium text-neutral-800 dark:text-zinc-200 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 dark:hover:bg-white dark:hover:text-neutral-950 transition-colors cursor-pointer"
                       >
-                        {tag}
-                      </span>
+                        {category.label}
+                      </button>
                     ))}
                   </div>
-                </button>
+                </div>
 
                 {/* 우측 2단 스택: 영상 + 아트드로잉 */}
                 <div className="flex flex-col gap-5 sm:gap-6">
                   {/* 카드 3: 영상 */}
-                  <button
-                    type="button"
-                    onClick={() => handleOpenBentoCategory("video")}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleOpenBentoCategory("video", "all")}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault()
+                        handleOpenBentoCategory("video", "all")
+                      }
+                    }}
                     className="group flex-1 text-left rounded-[28px] bg-white dark:bg-zinc-900 border border-black/[0.04] dark:border-zinc-800 p-6 sm:p-7 flex flex-col justify-between gap-6 min-h-[195px] shadow-[0_2px_16px_rgba(0,0,0,0.03)] hover:shadow-[0_14px_34px_rgba(0,0,0,0.08)] dark:hover:border-zinc-700 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <h2 className="text-xl sm:text-[22px] font-bold tracking-tight text-neutral-900 dark:text-zinc-50 leading-snug">
-                          영상
+                          {contentBundle.home.cards.video.title}
                         </h2>
                         <p className="text-xs text-neutral-500 dark:text-zinc-400">
-                          브랜드 필름 · 숏폼 · 모션그래픽
+                          {contentBundle.home.cards.video.subtitle}
                         </p>
                       </div>
                       <ArrowUpRight className="w-7 h-7 text-neutral-800 dark:text-zinc-200 shrink-0 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      {["브랜드 · 홍보영상", "숏폼 콘텐츠", "모션 그래픽"].map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center rounded-full border border-neutral-800/75 dark:border-zinc-600 px-3 py-1 text-[11px] font-medium text-neutral-800 dark:text-zinc-200"
+                      {VIDEO_CATEGORIES.map((category) => (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleOpenBentoCategory("video", category.id)
+                          }}
+                          className="inline-flex items-center rounded-full border border-neutral-800/75 dark:border-zinc-600 px-3 py-1 text-[11px] font-medium text-neutral-800 dark:text-zinc-200 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 dark:hover:bg-white dark:hover:text-neutral-950 transition-colors cursor-pointer"
                         >
-                          {tag}
-                        </span>
+                          {category.label}
+                        </button>
                       ))}
                     </div>
-                  </button>
+                  </div>
 
                   {/* 카드 4: 아트드로잉 */}
                   <button
@@ -754,10 +1141,10 @@ export function Safari({
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <h2 className="text-xl sm:text-[22px] font-bold tracking-tight text-neutral-900 dark:text-zinc-50 leading-snug">
-                          아트드로잉
+                          {contentBundle.home.cards.art.title}
                         </h2>
                         <p className="text-xs text-neutral-500 dark:text-zinc-400">
-                          커스텀 일러스트 · 굿즈 원화 · 드로잉
+                          {contentBundle.home.cards.art.subtitle}
                         </p>
                       </div>
                       <ArrowUpRight className="w-7 h-7 text-neutral-800 dark:text-zinc-200 shrink-0 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -780,6 +1167,34 @@ export function Safari({
               </div>
             </div>
           </div>
+        )}
+
+        {currentView.kind === "branding-gallery" && (
+          <BrandingPortfolioView
+            items={contentBundle.brandingItems}
+            selectedItemId={requestedBrandingItemId}
+            initialCategory={currentView.category}
+            onCategoryChange={handleBrandingCategoryChange}
+            onActiveStateChange={setActiveBrandingState}
+            onBackHome={navigateHome}
+            onOpenFinderInquiry={onOpenFinderInquiry}
+            fullscreen={fullscreen}
+            onRequestClose={handleRequestClose}
+          />
+        )}
+
+        {currentView.kind === "video-player" && (
+          <VideoPortfolioView
+            items={contentBundle.videoItems}
+            selectedItemId={requestedVideoItemId}
+            initialCategory={currentView.category}
+            onCategoryChange={handleVideoCategoryChange}
+            onActiveStateChange={setActiveVideoState}
+            onBackHome={navigateHome}
+            onOpenFinderInquiry={onOpenFinderInquiry}
+            fullscreen={fullscreen}
+            onRequestClose={handleRequestClose}
+          />
         )}
 
         {currentView.kind === "category-guide" && (() => {
@@ -877,6 +1292,21 @@ export function Safari({
               </div>
 
               <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditorOpen((prev) => !prev)}
+                    className={`md:hidden inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer shrink-0 ${
+                      isEditorOpen
+                        ? "bg-blue-600 border-blue-600 text-white"
+                        : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-200"
+                    }`}
+                  >
+                    <Pencil className="w-3 h-3" />
+                    <span>{isEditorOpen ? "편집 중" : "편집"}</span>
+                  </button>
+                )}
+
                 <a
                   href={currentView.url}
                   target="_blank"
@@ -957,6 +1387,35 @@ export function Safari({
           </div>
         )}
       </div>
+
+      {/* ───────────────── 3. BOTTOM EDITOR DRAWER (편집 모드) ───────────────── */}
+      {isEditorOpen && canEdit && editorTarget && (
+        <SafariBottomEditor
+          target={editorTarget}
+          bundle={contentBundle}
+          hasUnsavedChanges={hasUnsavedChanges}
+          isSaving={isSavingEditor}
+          justSaved={justSavedEditor}
+          onChangeBundle={handleChangeBundle}
+          onSelectWebProject={(proj) => {
+            setActiveLiveProjectId(proj.id)
+            if (proj.liveUrl) {
+              navigateToUrl(proj.liveUrl, proj.client)
+            }
+          }}
+          onSelectBrandingItem={(itemId) => {
+            setRequestedBrandingItemId(itemId)
+            setActiveBrandingState({ itemId, cutIndex: 0 })
+          }}
+          onSelectVideoItem={(itemId) => {
+            setRequestedVideoItemId(itemId)
+            setActiveVideoState({ itemId, cutIndex: 0 })
+          }}
+          onSave={handleSaveEditor}
+          onResetDefaults={handleResetEditorDefaults}
+          onClose={() => setIsEditorOpen(false)}
+        />
+      )}
 
       {/* ───────────────── 4. STATUS BAR ───────────────── */}
       <div className="hidden md:flex h-6 bg-[#f6f6f8] dark:bg-zinc-900 border-t border-slate-200 dark:border-zinc-800 items-center justify-between px-4 text-[11px] text-slate-400 select-none shrink-0">
