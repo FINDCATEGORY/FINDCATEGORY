@@ -856,7 +856,7 @@ export function Safari({
               </div>
             </div>
             <div className="w-36 h-[3px] rounded-full bg-slate-200/80 dark:bg-zinc-800 overflow-hidden mt-1">
-              <div className="h-full w-full rounded-full bg-slate-900 dark:bg-white animate-survey-app-progress" />
+              <div className="h-full rounded-full bg-slate-900 dark:bg-white animate-survey-app-progress" />
             </div>
           </div>
         </div>

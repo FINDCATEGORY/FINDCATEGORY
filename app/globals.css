@@ -345,12 +345,12 @@
 }
 
 @keyframes survey-app-progress {
-  from {
-    transform: scaleX(0);
+  0% {
+    width: 0%;
   }
 
-  to {
-    transform: scaleX(1);
+  100% {
+    width: 100%;
   }
 }
 
@@ -375,8 +375,8 @@
 }
 
 .animate-survey-app-progress {
-  transform-origin: left center;
-  animation: survey-app-progress 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  width: 0%;
+  animation: survey-app-progress 2.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-survey-app-content-in {
@@ -390,7 +390,6 @@
   .animate-survey-complete,
   .animate-survey-app-curtain,
   .animate-survey-app-splash-logo,
-  .animate-survey-app-progress,
   .animate-survey-app-content-in {
     animation: none;
   }
