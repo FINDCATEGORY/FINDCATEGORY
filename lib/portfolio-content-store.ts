@@ -139,4 +139,4 @@ export function mergePortfolioContentBundle(
   }
 }
 
-export const PORTFOLIO_CONTENT_STORAGE_KEY = "findcategory_portfolio_content_v1"
+export const PORTFOLIO_CONTENT_STORAGE_KEY = "findcategory_portfolio_content_v9"

@@ -225,7 +225,7 @@ export function SafariBottomEditor({
   }
 
   const handleDeleteBrandingItem = () => {
-    if (!activeBrandingItem || bundle.brandingItems.length <= 1) return
+    if (!activeBrandingItem || bundle.brandingItems.length === 0) return
     const nextList = bundle.brandingItems.filter(
       (item) => item.id !== activeBrandingItem.id,
     )
@@ -371,7 +371,7 @@ export function SafariBottomEditor({
                 <Plus className="w-3 h-3" />
                 <span>새 브랜딩</span>
               </button>
-              {bundle.brandingItems.length > 1 && (
+              {bundle.brandingItems.length > 0 && (
                 <button
                   type="button"
                   onClick={handleDeleteBrandingItem}

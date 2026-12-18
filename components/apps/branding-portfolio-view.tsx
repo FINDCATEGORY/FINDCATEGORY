@@ -269,6 +269,7 @@ export function BrandingPortfolioView({
   const [activeIndex, setActiveIndex] = useState(0)
   const [activeCutIndex, setActiveCutIndex] = useState(0)
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setActiveCategory(initialCategory)
@@ -276,17 +277,9 @@ export function BrandingPortfolioView({
     setActiveCutIndex(0)
   }, [initialCategory])
 
-  const filteredItems = useMemo(() => {
-    if (activeCategory === "all") return items
-    return items.filter((item) => item.category === activeCategory)
-  }, [activeCategory, items])
-
-  const populatedCategories = useMemo(() => {
-    const present = new Set(items.map((item) => item.category))
-    return BRANDING_CATEGORIES.filter((cat) => present.has(cat.id))
-  }, [items])
-
-  const showCategoryTabs = populatedCategories.length > 1
+  // 하위 카테고리 필터 없이 전체 Brand Identity 작업물을 바로 노출
+  const filteredItems = useMemo(() => items, [items])
+  const showCategoryTabs = false
 
   useEffect(() => {
     if (!selectedItemId) return
@@ -309,6 +302,7 @@ export function BrandingPortfolioView({
     if (filteredItems.length <= 1) return
     setActiveIndex((prev) => (prev + direction + filteredItems.length) % filteredItems.length)
     setActiveCutIndex(0)
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" })
   }
 
   // 좌우 화살표 키로 작업물 전환 (2개 이상일 때)
@@ -392,40 +386,9 @@ export function BrandingPortfolioView({
             <span className="hidden sm:inline">분야 선택</span>
           </button>
 
-          {showCategoryTabs ? (
-            <div className="hidden lg:flex items-center gap-1 pl-1">
-              <button
-                type="button"
-                onClick={() => handleSelectCategory("all")}
-                className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                  activeCategory === "all"
-                    ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-950"
-                    : "text-neutral-500 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                }`}
-              >
-                전체
-              </button>
-              {populatedCategories.map((category) => {
-                const isSelected = activeCategory === category.id
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => handleSelectCategory(category.id)}
-                    className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-950"
-                        : "text-neutral-500 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                    }`}
-                  >
-                    {category.shortLabel}
-                  </button>
-                )
-              })}
-            </div>
-          ) : (
-            <span className="text-xs font-semibold text-neutral-800 dark:text-zinc-200 truncate">
-              브랜딩 포트폴리오
+          {showCategoryTabs ? null : (
+            <span className="text-xs font-semibold tracking-wide text-neutral-800 dark:text-zinc-200 truncate">
+              {currentItem?.categoryLabel || "BRAND IDENTITY"}
             </span>
           )}
         </div>
@@ -442,7 +405,9 @@ export function BrandingPortfolioView({
             onClick={handleInquireCurrent}
             className="inline-flex items-center gap-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-neutral-950 px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer"
           >
-            <span className="hidden sm:inline">이 스타일로 문의하기</span>
+            <span className="hidden sm:inline">
+              {currentItem ? "이 스타일로 문의하기" : "문의하기"}
+            </span>
             <span className="sm:hidden">문의하기</span>
             <ArrowRight className="w-3 h-3" />
           </button>
@@ -467,39 +432,44 @@ export function BrandingPortfolioView({
             <button
               type="button"
               onClick={() => handleStepProject(-1)}
-              className="group absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-md hover:shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
+              className="group absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
               title="이전 작업물 (←)"
               aria-label="이전 작업물"
             >
-              <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-0.5" />
             </button>
             <button
               type="button"
               onClick={() => handleStepProject(1)}
-              className="group absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-md hover:shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
+              className="group absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
               title="다음 작업물 (→)"
               aria-label="다음 작업물"
             >
-              <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-0.5" />
             </button>
           </>
         )}
 
-        <div className="h-full w-full overflow-y-auto">
+        <div ref={scrollContainerRef} className="h-full w-full overflow-y-auto">
           {currentItem ? (() => {
             const catMeta = getBrandingCategoryMeta(currentItem.category)
+            const displayCategoryLabel = currentItem.categoryLabel || catMeta.label
             const activeCut = currentItem.gallery[activeCutIndex] || currentItem.gallery[0]
+            const isEditorialGallery =
+              !currentItem.model3d &&
+              currentItem.gallery.length > 0 &&
+              currentItem.gallery.every((cut) => Boolean(cut.imageUrl))
 
             return (
               <article
                 key={currentItem.id}
-                className="w-full max-w-4xl mx-auto px-5 sm:px-10 py-8 sm:py-11 space-y-8 animate-in fade-in duration-200"
+                className="w-full max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-11 space-y-8 animate-in fade-in duration-200"
               >
                 {/* 작업물 타이틀 헤더 */}
                 <header className="space-y-2.5 text-center">
                   <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-wide text-neutral-400 dark:text-zinc-500">
-                    <span className="font-semibold text-neutral-700 dark:text-zinc-300">
-                      {catMeta.label}
+                    <span className="font-semibold uppercase tracking-[0.14em] text-neutral-700 dark:text-zinc-300">
+                      {displayCategoryLabel}
                     </span>
                     <span>·</span>
                     <span className="uppercase tracking-[0.14em]">{currentItem.brand}</span>
@@ -511,46 +481,62 @@ export function BrandingPortfolioView({
                     {currentItem.title}
                   </h1>
 
-                  <p className="text-xs sm:text-sm text-neutral-500 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
+                  <p className="text-xs sm:text-sm text-neutral-500 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed">
                     {currentItem.summary}
                   </p>
                 </header>
 
-                {/* 대형 16:10 3D / 비주얼 스테이지 */}
-                <div className="space-y-4">
-                  <div className="relative aspect-[16/10] w-full rounded-[26px] overflow-hidden bg-white dark:bg-zinc-900 border border-black/[0.05] dark:border-zinc-800 shadow-[0_8px_36px_rgba(0,0,0,0.05)]">
-                    <ShowcaseStage item={currentItem} cut={activeCut} />
+                {isEditorialGallery ? (
+                  /* Behance 풀-에디토리얼 세로 쇼케이스 (잘림 없이 원본 비율 그대로 감상) */
+                  <div className="rounded-[24px] overflow-hidden bg-[#111111] border border-black/[0.06] dark:border-zinc-800 shadow-[0_12px_48px_rgba(0,0,0,0.08)]">
+                    {currentItem.gallery.map((cut, idx) => (
+                      <figure key={cut.id} className="w-full">
+                        <img
+                          src={cut.imageUrl}
+                          alt={`${currentItem.brand} — ${cut.label}`}
+                          loading={idx < 2 ? "eager" : "lazy"}
+                          className="w-full h-auto block select-none"
+                        />
+                      </figure>
+                    ))}
                   </div>
-
-                  {/* 컷 전환 탭 + 1줄 캡션 */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {currentItem.gallery.map((cut, idx) => {
-                        const isActive = idx === activeCutIndex
-                        return (
-                          <button
-                            key={cut.id}
-                            type="button"
-                            onClick={() => setActiveCutIndex(idx)}
-                            className={`rounded-full px-3 py-1 text-[11px] font-medium transition-all cursor-pointer ${
-                              isActive
-                                ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-950"
-                                : "bg-white dark:bg-zinc-900 text-neutral-500 dark:text-zinc-400 border border-black/[0.06] dark:border-zinc-800 hover:text-neutral-900 dark:hover:text-zinc-200"
-                            }`}
-                          >
-                            {cut.label}
-                          </button>
-                        )
-                      })}
+                ) : (
+                  /* 대형 16:10 3D / 비주얼 스테이지 */
+                  <div className="space-y-4">
+                    <div className="relative aspect-[16/10] w-full rounded-[26px] overflow-hidden bg-white dark:bg-zinc-900 border border-black/[0.05] dark:border-zinc-800 shadow-[0_8px_36px_rgba(0,0,0,0.05)]">
+                      <ShowcaseStage item={currentItem} cut={activeCut} />
                     </div>
 
-                    {activeCut && (
-                      <p className="text-[11px] text-neutral-400 dark:text-zinc-500">
-                        {activeCut.caption}
-                      </p>
-                    )}
+                    {/* 컷 전환 탭 + 1줄 캡션 */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {currentItem.gallery.map((cut, idx) => {
+                          const isActive = idx === activeCutIndex
+                          return (
+                            <button
+                              key={cut.id}
+                              type="button"
+                              onClick={() => setActiveCutIndex(idx)}
+                              className={`rounded-full px-3 py-1 text-[11px] font-medium transition-all cursor-pointer ${
+                                isActive
+                                  ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-950"
+                                  : "bg-white dark:bg-zinc-900 text-neutral-500 dark:text-zinc-400 border border-black/[0.06] dark:border-zinc-800 hover:text-neutral-900 dark:hover:text-zinc-200"
+                              }`}
+                            >
+                              {cut.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      {activeCut && (
+                        <p className="text-[11px] text-neutral-400 dark:text-zinc-500">
+                          {activeCut.caption}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* 프로젝트 정보 카드 */}
                 <section className="rounded-[24px] bg-white dark:bg-zinc-900 border border-black/[0.04] dark:border-zinc-800 p-6 sm:p-8 space-y-6">
@@ -658,7 +644,7 @@ export function BrandingPortfolioView({
               </article>
             )
           })() : (
-            /* 아직 등록 전인 세부 태그 진입 시 깔끔한 안내 화면 */
+            /* 등록된 브랜딩 포트폴리오가 없을 때 깔끔한 안내 화면 */
             <div className="min-h-full flex items-center justify-center px-5 py-12">
               <div className="w-full max-w-md rounded-[26px] bg-white dark:bg-zinc-900 border border-black/[0.05] dark:border-zinc-800 p-8 text-center space-y-5 shadow-[0_4px_24px_rgba(0,0,0,0.04)]">
                 <div className="space-y-1.5">
@@ -669,22 +655,35 @@ export function BrandingPortfolioView({
                     {activeEmptyMeta?.label || "브랜딩 포트폴리오"}
                   </h2>
                   <p className="text-xs text-neutral-500 dark:text-zinc-400 leading-relaxed">
-                    해당 세부 분야의 3D 쇼케이스 작업물을 순차적으로 등록하고 있습니다.
+                    {items.length > 0
+                      ? "해당 세부 분야의 작업물을 순차적으로 등록하고 있습니다."
+                      : "브랜딩 포트폴리오 작업물을 준비 중입니다. 원하시는 방향이나 레퍼런스는 바로 문의해 주세요."}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectCategory("all")}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <span>대표 3D 작업물 보기</span>
-                  </button>
+                  {items.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCategory("all")}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <span>전체 작업물 보기</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onBackHome}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-neutral-50 dark:hover:bg-zinc-700 px-4 py-2 text-xs font-medium text-neutral-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>분야 다시 선택</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleInquireCurrent}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-neutral-50 px-4 py-2 text-xs font-medium text-neutral-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 text-white px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <span>레퍼런스 문의</span>
                     <ArrowRight className="w-3.5 h-3.5" />

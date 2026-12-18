@@ -759,20 +759,20 @@ export function VideoPortfolioView({
             <button
               type="button"
               onClick={() => handleStepProject(-1)}
-              className="group absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-md hover:shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
+              className="group absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
               title="이전 영상 (←)"
               aria-label="이전 영상"
             >
-              <ChevronLeft className="w-5 h-5 transition-transform group-hover:-translate-x-0.5" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-x-0.5" />
             </button>
             <button
               type="button"
               onClick={() => handleStepProject(1)}
-              className="group absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-md hover:shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
+              className="group absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-black/[0.08] dark:border-zinc-700 shadow-lg hover:bg-white dark:hover:bg-zinc-800 text-neutral-800 dark:text-zinc-100 transition-all cursor-pointer"
               title="다음 영상 (→)"
               aria-label="다음 영상"
             >
-              <ChevronRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-0.5" />
             </button>
           </>
         )}
