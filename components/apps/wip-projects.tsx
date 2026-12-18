@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FileText,
   FolderLock,
   Image as ImageIcon,
   KeyRound,
@@ -26,6 +25,7 @@ import {
 import { showNotification } from "@/components/NotificationBanner"
 import { WipProjectEditorModal } from "@/components/apps/wip-project-editor-modal"
 import { LilithMallApp } from "@/components/lilith/lilith-mall-app"
+import { Lilith032cApp } from "@/components/lilith/lilith-032c-app"
 import type {
   WipProject,
   WipProjectDetail,
@@ -658,17 +658,7 @@ export function WipProjects({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-zinc-500">
-                          <div className="flex items-center gap-3">
-                            <span className="inline-flex items-center gap-1">
-                              <ImageIcon className="w-3 h-3" />
-                              <span>시안 {project.imageCount}</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <FileText className="w-3 h-3" />
-                              <span>메모 {project.noteCount}</span>
-                            </span>
-                          </div>
+                        <div className="flex items-center justify-end text-[11px] text-slate-400 dark:text-zinc-500">
                           <span className="tabular-nums">{project.updatedAt}</span>
                         </div>
                       </div>
@@ -680,9 +670,14 @@ export function WipProjects({
           </div>
         </div>
       ) : activeProject.previewUrl === "/wip/lilith" ? (
-        /* ─────────── INTERACTIVE WEB DRAFT (LILITH GLOBAL MALL) ─────────── */
+        /* ─────────── INTERACTIVE WEB DRAFT (LILITH GLOBAL MALL A) ─────────── */
         <div className="flex-1 min-h-0 w-full overflow-hidden bg-white">
           <LilithMallApp embedded />
+        </div>
+      ) : activeProject.previewUrl === "/wip/lilith-b" ? (
+        /* ─────────── INTERACTIVE WEB DRAFT (LILITH GLOBAL MALL B - 032c STYLE) ─────────── */
+        <div className="flex-1 min-h-0 w-full overflow-hidden bg-white">
+          <Lilith032cApp embedded />
         </div>
       ) : (
         /* ─────────── UNLOCKED DRAFT IMAGE VIEWER (시안 전용 단순 페이지) ─────────── */
