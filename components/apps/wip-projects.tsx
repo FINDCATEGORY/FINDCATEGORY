@@ -14,10 +14,8 @@ import {
   Image as ImageIcon,
   KeyRound,
   Loader2,
-  Lock,
   Search,
   Settings,
-  ShieldCheck,
   Unlock,
   X,
 } from "lucide-react"
@@ -476,41 +474,14 @@ export function WipProjects({
             </a>
           )}
 
-          {/* 관리자 로그인 / 상세 설정 액션 */}
-          {isAdmin ? (
-            activeProject ? (
-              <button
-                type="button"
-                onClick={() => void openProjectEditor(activeProject.id)}
-                className="inline-flex items-center gap-1 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/15 px-2.5 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>설정</span>
-              </button>
-            ) : null
-          ) : (
+          {isAdmin && activeProject && (
             <button
               type="button"
-              onClick={() => {
-                setPendingEditProjectId(null)
-                setAdminLoginOpen(true)
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer"
+              onClick={() => void openProjectEditor(activeProject.id)}
+              className="inline-flex items-center gap-1 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/15 px-2.5 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 transition-colors cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>관리자 로그인</span>
-            </button>
-          )}
-
-          {activeProject && !isAdmin && (
-            <button
-              type="button"
-              onClick={handleLockActiveProject}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 transition-colors cursor-pointer"
-              title="이 작업물을 다시 잠급니다"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">다시 잠금</span>
+              <Settings className="w-3.5 h-3.5" />
+              <span>설정</span>
             </button>
           )}
 
