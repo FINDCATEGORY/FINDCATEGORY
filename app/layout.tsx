@@ -1,7 +1,14 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Analytics } from "@vercel/analytics/next"
 import { STUDIO_CONFIG } from "@/data/studio"
 import "./globals.css"
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#111111" },
+  ],
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(STUDIO_CONFIG.domain),
@@ -54,13 +61,21 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      {
-        url: "/fabicon.svg",
-        type: "image/svg+xml",
-      },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/fabicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    shortcut: "/fabicon.svg",
-    apple: "/fabicon.svg",
+    shortcut: "/favicon.ico",
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    title: STUDIO_CONFIG.brandName,
+    statusBarStyle: "default",
   },
 }
 

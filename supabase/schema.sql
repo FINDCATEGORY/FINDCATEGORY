@@ -81,8 +81,30 @@ create table if not exists public.studio_downloads (
 create index if not exists idx_studio_downloads_created_at
   on public.studio_downloads (created_at desc);
 
+-- 5. Work-In-Progress Projects (바탕화면 > 제작 중 폴더 작업물 영구 보관)
+create table if not exists public.studio_wip_projects (
+  id text primary key,
+  title text not null,
+  client_name text not null default '클라이언트',
+  category text not null default 'BRAND IDENTITY',
+  status text not null default '시안 제작 중',
+  progress integer not null default 0,
+  updated_at text not null,
+  summary text not null default '',
+  password text not null,
+  steps jsonb not null default '[]'::jsonb,
+  images jsonb not null default '[]'::jsonb,
+  notes jsonb not null default '[]'::jsonb,
+  preview_url text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_studio_wip_projects_created_at
+  on public.studio_wip_projects (created_at desc);
+
 -- Enable Row Level Security (server API uses SUPABASE_SERVICE_ROLE_KEY)
 alter table public.studio_inquiries enable row level security;
 alter table public.chat_threads enable row level security;
 alter table public.chat_messages enable row level security;
 alter table public.studio_downloads enable row level security;
+alter table public.studio_wip_projects enable row level security;

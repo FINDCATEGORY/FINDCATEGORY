@@ -28,6 +28,7 @@ import { Settings } from "./apps/settings"
 import { Notes } from "./apps/notes"
 import { Terminal } from "./apps/terminal"
 import { QuickTimePlayer } from "./apps/quicktime-player"
+import { WipProjects } from "./apps/wip-projects"
 import { StandaloneSurveyRunner } from "./survey/standalone-survey-runner"
 import type { SurveyCategoryId } from "@/data/website-survey"
 import { MacOSFolderIcon, NotesIcon, LaunchpadIcon } from "./app-icons"
@@ -44,6 +45,7 @@ export type AppType =
   | "terminal"
   | "quicktime"
   | "survey"
+  | "wip"
 
 export interface WindowState {
   id: string
@@ -112,6 +114,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
   const [fullscreenSettings, setFullscreenSettings] = useState<{
     launchId: number
   } | null>(null)
+  const [fullscreenWip, setFullscreenWip] = useState<{
+    launchId: number
+  } | null>(null)
 
   // 관리자 세션 상태 초기 조회 및 전역 이벤트 동기화
   useEffect(() => {
@@ -162,6 +167,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     const threadParam = params.get("thread")?.trim()
     if (appParam === "messages" || threadParam) {
       openApp("messages", "Messages", threadParam ? { messagesThreadId: threadParam } : undefined)
+    } else if (folderParam === "wip") {
+      openApp("wip", "제작 중")
     } else if (folderParam === "faq") {
       openApp("settings", "Settings", { settingsCategory: "자주 묻는 질문" })
     } else if (projectParam || folderParam === "portfolio") {
@@ -183,7 +190,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           fullscreenSafari ||
           fullscreenMessages ||
           fullscreenTerminal ||
-          fullscreenSettings
+          fullscreenSettings ||
+          fullscreenWip
         ) {
           return
         }
@@ -231,6 +239,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     fullscreenMessages,
     fullscreenTerminal,
     fullscreenSettings,
+    fullscreenWip,
     launchpadOpen,
     spotlightOpen,
     contextMenu,
@@ -264,6 +273,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setFullscreenMessages(null)
       setFullscreenTerminal(null)
       setFullscreenSettings(null)
+      setFullscreenWip(null)
       setActiveApp("제작 문의")
 
       const draftProjectType = options?.finderInquiryDraft?.projectType
@@ -295,6 +305,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setFullscreenMessages(null)
       setFullscreenTerminal(null)
       setFullscreenSettings(null)
+      setFullscreenWip(null)
       setActiveApp("포트폴리오")
 
       setFullscreenSafari({
@@ -315,6 +326,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setFullscreenSafari(null)
       setFullscreenTerminal(null)
       setFullscreenSettings(null)
+      setFullscreenWip(null)
       setActiveApp("1:1 상담")
 
       setFullscreenMessages({
@@ -334,6 +346,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setFullscreenSafari(null)
       setFullscreenMessages(null)
       setFullscreenSettings(null)
+      setFullscreenWip(null)
       setActiveApp("파일 다운로드")
 
       setFullscreenTerminal({
@@ -352,9 +365,29 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
       setFullscreenSafari(null)
       setFullscreenMessages(null)
       setFullscreenTerminal(null)
+      setFullscreenWip(null)
       setActiveApp("설정")
 
       setFullscreenSettings({
+        launchId: Date.now(),
+      })
+      return
+    }
+
+    if (app === "wip") {
+      setLaunchpadOpen(false)
+      setSpotlightOpen(false)
+      setContextMenu(null)
+      setNotificationCenterOpen(false)
+      setControlCenterOpen(false)
+      setFullscreenSurvey(null)
+      setFullscreenSafari(null)
+      setFullscreenMessages(null)
+      setFullscreenTerminal(null)
+      setFullscreenSettings(null)
+      setActiveApp("제작 중")
+
+      setFullscreenWip({
         launchId: Date.now(),
       })
       return
@@ -625,6 +658,9 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     if (app === "settings") {
       setFullscreenSettings(null)
     }
+    if (app === "wip") {
+      setFullscreenWip(null)
+    }
     setWindows((prev) => prev.filter((w) => w.app !== app))
   }
 
@@ -635,6 +671,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
     setFullscreenMessages(null)
     setFullscreenTerminal(null)
     setFullscreenSettings(null)
+    setFullscreenWip(null)
     setSpotlightOpen(false)
     setContextMenu(null)
     setNotificationCenterOpen(false)
@@ -753,6 +790,7 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
         { label: "Messages", subLabel: "1:1 상담", action: () => openApp("messages", "Messages") },
         { label: "Notes", subLabel: "소식", action: () => openApp("notes", "Notes") },
         { label: "Terminal", subLabel: "파일 다운로드", action: () => openApp("terminal", "Terminal") },
+        { label: "제작 중", subLabel: "작업물 확인", action: () => openApp("wip", "제작 중") },
       ],
     })
   }
@@ -852,13 +890,8 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           />
           <DesktopIcon
             icon={MacOSFolderIcon}
-            label="포트폴리오"
-            onDoubleClick={() => openApp("safari", "Safari")}
-          />
-          <DesktopIcon
-            icon={MacOSFolderIcon}
-            label="제작 문의"
-            onDoubleClick={() => openApp("finder", "Finder · 제작 문의")}
+            label="제작 중"
+            onDoubleClick={() => openApp("wip", "제작 중")}
           />
         </div>
 
@@ -996,6 +1029,18 @@ export function MacOSDesktop({ onRestart }: MacOSDesktopProps = {}) {
           key={fullscreenSettings.launchId}
           fullscreen
           onClose={() => setFullscreenSettings(null)}
+        />
+      )}
+
+      {fullscreenWip && (
+        <WipProjects
+          key={fullscreenWip.launchId}
+          fullscreen
+          onClose={() => setFullscreenWip(null)}
+          onOpenMessages={() => {
+            setFullscreenWip(null)
+            openApp("messages", "Messages")
+          }}
         />
       )}
 
